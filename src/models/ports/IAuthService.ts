@@ -8,4 +8,8 @@ export interface IAuthService {
   login(email: string, password: string): Promise<User>
   register(name: string, email: string, password: string): Promise<User>
   logout(): Promise<void>
+  verifyEmail(token: string): Promise<string>
+  resendVerification(): Promise<string>
+  forgotPassword(email: string): Promise<string>
+  resetPassword(token: string, newPassword: string): Promise<string>
 }

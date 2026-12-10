@@ -7,10 +7,17 @@ export interface UseAuthControllerReturn {
   user: User | null
   isAuthLoading: boolean
   authError: string | null
+  authNotice: string | null
+  resetTokenFromUrl: string | null
   login: (email: string, password: string) => Promise<User>
   register: (name: string, email: string, password: string) => Promise<User>
   logout: () => Promise<void>
+  resendVerification: () => Promise<string>
+  forgotPassword: (email: string) => Promise<string>
+  resetPassword: (token: string, newPassword: string) => Promise<string>
   clearAuthError: () => void
+  clearAuthNotice: () => void
+  clearResetToken: () => void
 }
 
 export function useAuthController(customService?: IAuthService): UseAuthControllerReturn {
@@ -18,17 +25,42 @@ export function useAuthController(customService?: IAuthService): UseAuthControll
   const [user, setUser] = useState<User | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [authNotice, setAuthNotice] = useState<string | null>(null)
+  const [resetTokenFromUrl, setResetTokenFromUrl] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
-    authService
-      .getCurrentUser()
-      .then((current) => {
-        if (active) setUser(current)
-      })
-      .finally(() => {
-        if (active) setIsAuthLoading(false)
-      })
+    const params = new URLSearchParams(window.location.search)
+    const verifyToken = params.get('verifyToken')
+    const resetToken = params.get('resetToken')
+
+    if (resetToken) {
+      setResetTokenFromUrl(resetToken)
+      window.history.replaceState({}, '', window.location.pathname)
+    }
+
+    const init = async () => {
+      if (verifyToken) {
+        try {
+          const msg = await authService.verifyEmail(verifyToken)
+          if (active) setAuthNotice(msg)
+        } catch (err) {
+          if (active) {
+            setAuthError(err instanceof Error ? err.message : 'Error al verificar correo')
+          }
+        } finally {
+          window.history.replaceState({}, '', window.location.pathname)
+        }
+      }
+
+      const current = await authService.getCurrentUser()
+      if (active) setUser(current)
+    }
+
+    init().finally(() => {
+      if (active) setIsAuthLoading(false)
+    })
+
     return () => {
       active = false
     }
@@ -78,15 +110,43 @@ export function useAuthController(customService?: IAuthService): UseAuthControll
     setUser(null)
   }, [authService])
 
-  const clearAuthError = useCallback(() => setAuthError(null), [])
+  const resendVerification = useCallback(async () => {
+    const msg = await authService.resendVerification()
+    setAuthNotice(msg)
+    return msg
+  }, [authService])
+
+  const forgotPassword = useCallback(
+    async (email: string) => {
+      return authService.forgotPassword(email)
+    },
+    [authService],
+  )
+
+  const resetPassword = useCallback(
+    async (token: string, newPassword: string) => {
+      const msg = await authService.resetPassword(token, newPassword)
+      setResetTokenFromUrl(null)
+      setAuthNotice(msg)
+      return msg
+    },
+    [authService],
+  )
 
   return {
     user,
     isAuthLoading,
     authError,
+    authNotice,
+    resetTokenFromUrl,
     login,
     register,
     logout,
-    clearAuthError,
+    resendVerification,
+    forgotPassword,
+    resetPassword,
+    clearAuthError: useCallback(() => setAuthError(null), []),
+    clearAuthNotice: useCallback(() => setAuthNotice(null), []),
+    clearResetToken: useCallback(() => setResetTokenFromUrl(null), []),
   }
 }

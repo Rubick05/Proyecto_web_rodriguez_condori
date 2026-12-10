@@ -12,8 +12,22 @@ import { downloadResult } from '../utils/fileDownloader'
 import { Loader2 } from 'lucide-react'
 
 export const App: React.FC = () => {
-  const { user, isAuthLoading, authError, login, register, logout, clearAuthError } =
-    useAuthController()
+  const {
+    user,
+    isAuthLoading,
+    authError,
+    authNotice,
+    resetTokenFromUrl,
+    login,
+    register,
+    logout,
+    resendVerification,
+    forgotPassword,
+    resetPassword,
+    clearAuthError,
+    clearAuthNotice,
+    clearResetToken,
+  } = useAuthController()
   const userRef = useRef(user)
   userRef.current = user
 
@@ -202,10 +216,17 @@ export const App: React.FC = () => {
       user={user}
       isAuthLoading={isAuthLoading}
       authError={authError}
+      authNotice={authNotice}
+      resetTokenFromUrl={resetTokenFromUrl}
       onLogin={handleLogin}
       onRegister={handleRegister}
       onLogout={logout}
+      onResendVerification={resendVerification}
+      onForgotPassword={forgotPassword}
+      onResetPassword={resetPassword}
       onClearAuthError={clearAuthError}
+      onClearAuthNotice={clearAuthNotice}
+      onClearResetToken={clearResetToken}
       onLoadAllProjects={handleLoadAllProjects}
       onSelectProject={handleSelectProject}
       onCreateNewProject={handleCreateNewProject}

@@ -8,7 +8,16 @@ export interface SessionPayload {
   userId: string
   email: string
   name: string
+  emailVerified?: boolean
   avatarUrl?: string
+}
+
+export function generateRawToken(): string {
+  return crypto.randomBytes(32).toString('hex')
+}
+
+export function hashToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex')
 }
 
 function getJwtSecret(): Uint8Array {
@@ -49,6 +58,7 @@ export async function readSessionFromRequest(req: Request): Promise<SessionPaylo
       userId: String(payload.userId),
       email: String(payload.email),
       name: String(payload.name || ''),
+      emailVerified: Boolean(payload.emailVerified),
       avatarUrl: payload.avatarUrl ? String(payload.avatarUrl) : undefined,
     }
   } catch {

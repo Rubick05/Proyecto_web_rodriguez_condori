@@ -1,20 +1,25 @@
 import dotenv from 'dotenv'
-dotenv.config({ path: '.env.local' })
-dotenv.config()
+if (!process.env.VERCEL) {
+  dotenv.config({ path: '.env.local' })
+  dotenv.config()
+}
 
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import { v2 as cloudinary } from 'cloudinary'
-import { getSql } from './db'
+import { getSql } from './db.js'
 import {
   SESSION_COOKIE_NAME,
   createSessionToken,
+  generateRawToken,
   hashPassword,
+  hashToken,
   readSessionFromRequest,
   requireAuth,
   verifyPassword,
   type AuthenticatedRequest,
-} from './auth'
+} from './auth.js'
+import { sendPasswordResetEmail, sendVerificationEmail } from './email.js'
 
 const app = express()
 const PORT = Number(process.env.API_PORT || 3001)
@@ -46,8 +51,16 @@ app.get('/api/health', (_req, res) => {
   })
 })
 
+function getAppBaseUrl(req: express.Request): string {
+  const origin = req.headers.origin
+  if (origin) return origin
+  const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http'
+  const host = req.get('host') || 'localhost:5173'
+  return `${proto}://${host}`
+}
+
 // ==========================================
-// AUTENTICACIÓN CON NEON (EMAIL + CONTRASEÑA)
+// AUTENTICACIÓN CON NEON (EMAIL + CONTRASEÑA + RESEND)
 // ==========================================
 app.get('/api/auth/me', async (req, res) => {
   const session = await readSessionFromRequest(req)
@@ -55,11 +68,22 @@ app.get('/api/auth/me', async (req, res) => {
     res.json({ user: null })
     return
   }
+  const sql = getSql()
+  let emailVerified = Boolean(session.emailVerified)
+  if (sql) {
+    try {
+      const rows = await sql`SELECT email_verified FROM users WHERE id = ${session.userId} LIMIT 1`
+      if (rows.length > 0) emailVerified = Boolean(rows[0].email_verified)
+    } catch {
+      // mantener valor de sesión
+    }
+  }
   res.json({
     user: {
       id: session.userId,
       email: session.email,
       name: session.name,
+      emailVerified,
       avatarUrl: session.avatarUrl,
     },
   })
@@ -83,7 +107,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     const sql = getSql()
     if (!sql) {
-      res.status(503).json({ error: 'DATABASE_URL (Neon) no está configurado en .env.local' })
+      res.status(503).json({ error: 'DATABASE_URL (Neon) no está configurado' })
       return
     }
 
@@ -95,16 +119,32 @@ app.post('/api/auth/register', async (req, res) => {
 
     const passwordHash = hashPassword(password)
     const rows = await sql`
-      INSERT INTO users (email, name, password_hash)
-      VALUES (${cleanEmail}, ${cleanName}, ${passwordHash})
-      RETURNING id, email, name, avatar_url
+      INSERT INTO users (email, name, password_hash, email_verified)
+      VALUES (${cleanEmail}, ${cleanName}, ${passwordHash}, false)
+      RETURNING id, email, name, email_verified, avatar_url
     `
 
     const dbUser = rows[0]
+
+    // Crear token de verificación de correo (24 horas)
+    const rawVerifyToken = generateRawToken()
+    await sql`
+      INSERT INTO auth_tokens (user_id, token_hash, type, expires_at)
+      VALUES (
+        ${dbUser.id},
+        ${hashToken(rawVerifyToken)},
+        'verify_email',
+        now() + interval '24 hours'
+      )
+    `
+    const verifyUrl = `${getAppBaseUrl(req)}/?verifyToken=${rawVerifyToken}`
+    const emailResult = await sendVerificationEmail(cleanEmail, cleanName, verifyUrl)
+
     const token = await createSessionToken({
       userId: String(dbUser.id),
       email: String(dbUser.email),
       name: String(dbUser.name),
+      emailVerified: false,
       avatarUrl: dbUser.avatar_url ? String(dbUser.avatar_url) : undefined,
     })
 
@@ -121,8 +161,10 @@ app.post('/api/auth/register', async (req, res) => {
         id: dbUser.id,
         email: dbUser.email,
         name: dbUser.name,
+        emailVerified: Boolean(dbUser.email_verified),
         avatarUrl: dbUser.avatar_url || undefined,
       },
+      verificationEmailSent: emailResult.sent,
     })
   } catch (err) {
     console.error('[/api/auth/register]', err)
@@ -141,12 +183,12 @@ app.post('/api/auth/login', async (req, res) => {
 
     const sql = getSql()
     if (!sql) {
-      res.status(503).json({ error: 'DATABASE_URL (Neon) no está configurado en .env.local' })
+      res.status(503).json({ error: 'DATABASE_URL (Neon) no está configurado' })
       return
     }
 
     const rows = await sql`
-      SELECT id, email, name, password_hash, avatar_url
+      SELECT id, email, name, password_hash, email_verified, avatar_url
       FROM users
       WHERE email = ${cleanEmail}
       LIMIT 1
@@ -167,6 +209,7 @@ app.post('/api/auth/login', async (req, res) => {
       userId: String(dbUser.id),
       email: String(dbUser.email),
       name: String(dbUser.name),
+      emailVerified: Boolean(dbUser.email_verified),
       avatarUrl: dbUser.avatar_url ? String(dbUser.avatar_url) : undefined,
     })
 
@@ -183,12 +226,172 @@ app.post('/api/auth/login', async (req, res) => {
         id: dbUser.id,
         email: dbUser.email,
         name: dbUser.name,
+        emailVerified: Boolean(dbUser.email_verified),
         avatarUrl: dbUser.avatar_url || undefined,
       },
     })
   } catch (err) {
     console.error('[/api/auth/login]', err)
     res.status(500).json({ error: 'Error al iniciar sesión' })
+  }
+})
+
+app.post('/api/auth/verify-email', async (req, res) => {
+  try {
+    const { token } = req.body as { token?: string }
+    if (!token) {
+      res.status(400).json({ error: 'Token de verificación faltante' })
+      return
+    }
+    const sql = getSql()
+    if (!sql) {
+      res.status(503).json({ error: 'DATABASE_URL no configurado' })
+      return
+    }
+
+    const rows = await sql`
+      SELECT id, user_id
+      FROM auth_tokens
+      WHERE token_hash = ${hashToken(token)}
+        AND type = 'verify_email'
+        AND used_at IS NULL
+        AND expires_at > now()
+      LIMIT 1
+    `
+    if (rows.length === 0) {
+      res.status(400).json({ error: 'El enlace de verificación es inválido o ha expirado' })
+      return
+    }
+
+    const tokenRow = rows[0]
+    await sql`UPDATE users SET email_verified = true, updated_at = now() WHERE id = ${tokenRow.user_id}`
+    await sql`UPDATE auth_tokens SET used_at = now() WHERE id = ${tokenRow.id}`
+
+    res.json({ ok: true, message: '¡Correo verificado correctamente!' })
+  } catch (err) {
+    console.error('[/api/auth/verify-email]', err)
+    res.status(500).json({ error: 'Error al verificar el correo' })
+  }
+})
+
+app.post('/api/auth/resend-verification', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const sql = getSql()
+    if (!sql) {
+      res.status(503).json({ error: 'DATABASE_URL no configurado' })
+      return
+    }
+    const rawVerifyToken = generateRawToken()
+    await sql`
+      INSERT INTO auth_tokens (user_id, token_hash, type, expires_at)
+      VALUES (
+        ${req.sessionUser!.userId},
+        ${hashToken(rawVerifyToken)},
+        'verify_email',
+        now() + interval '24 hours'
+      )
+    `
+    const verifyUrl = `${getAppBaseUrl(req)}/?verifyToken=${rawVerifyToken}`
+    const emailResult = await sendVerificationEmail(
+      req.sessionUser!.email,
+      req.sessionUser!.name,
+      verifyUrl,
+    )
+    res.json({
+      ok: true,
+      sent: emailResult.sent,
+      message: emailResult.sent
+        ? 'Correo de verificación reenviado. Revisa tu bandeja.'
+        : 'RESEND_API_KEY no configurado en el servidor; enlace registrado en consola.',
+    })
+  } catch (err) {
+    console.error('[/api/auth/resend-verification]', err)
+    res.status(500).json({ error: 'Error al reenviar verificación' })
+  }
+})
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body as { email?: string }
+    const cleanEmail = (email || '').trim().toLowerCase()
+    if (!cleanEmail) {
+      res.status(400).json({ error: 'Ingresa tu correo electrónico' })
+      return
+    }
+    const sql = getSql()
+    if (!sql) {
+      res.status(503).json({ error: 'DATABASE_URL no configurado' })
+      return
+    }
+
+    const users = await sql`
+      SELECT id, name, email FROM users WHERE email = ${cleanEmail} LIMIT 1
+    `
+    if (users.length > 0) {
+      const u = users[0]
+      const rawResetToken = generateRawToken()
+      await sql`
+        INSERT INTO auth_tokens (user_id, token_hash, type, expires_at)
+        VALUES (
+          ${u.id},
+          ${hashToken(rawResetToken)},
+          'reset_password',
+          now() + interval '30 minutes'
+        )
+      `
+      const resetUrl = `${getAppBaseUrl(req)}/?resetToken=${rawResetToken}`
+      await sendPasswordResetEmail(String(u.email), String(u.name), resetUrl)
+    }
+
+    // Respuesta uniforme por seguridad (evita enumeración de correos)
+    res.json({
+      ok: true,
+      message: 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.',
+    })
+  } catch (err) {
+    console.error('[/api/auth/forgot-password]', err)
+    res.status(500).json({ error: 'Error al procesar solicitud de recuperación' })
+  }
+})
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { token, newPassword } = req.body as { token?: string; newPassword?: string }
+    if (!token || !newPassword || newPassword.length < 6) {
+      res.status(400).json({
+        error: 'Token inválido o contraseña menor a 6 caracteres',
+      })
+      return
+    }
+    const sql = getSql()
+    if (!sql) {
+      res.status(503).json({ error: 'DATABASE_URL no configurado' })
+      return
+    }
+
+    const rows = await sql`
+      SELECT id, user_id
+      FROM auth_tokens
+      WHERE token_hash = ${hashToken(token)}
+        AND type = 'reset_password'
+        AND used_at IS NULL
+        AND expires_at > now()
+      LIMIT 1
+    `
+    if (rows.length === 0) {
+      res.status(400).json({ error: 'El enlace de recuperación es inválido o ha expirado' })
+      return
+    }
+
+    const tokenRow = rows[0]
+    const newHash = hashPassword(newPassword)
+    await sql`UPDATE users SET password_hash = ${newHash}, updated_at = now() WHERE id = ${tokenRow.user_id}`
+    await sql`UPDATE auth_tokens SET used_at = now() WHERE id = ${tokenRow.id}`
+
+    res.json({ ok: true, message: 'Contraseña actualizada. Ya puedes iniciar sesión.' })
+  } catch (err) {
+    console.error('[/api/auth/reset-password]', err)
+    res.status(500).json({ error: 'Error al restablecer la contraseña' })
   }
 })
 

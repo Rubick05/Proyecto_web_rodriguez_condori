@@ -51,10 +51,17 @@ export interface EditorViewProps {
   user?: AuthUser | null
   isAuthLoading?: boolean
   authError?: string | null
+  authNotice?: string | null
+  resetTokenFromUrl?: string | null
   onLogin?: (email: string, password: string) => Promise<void>
   onRegister?: (name: string, email: string, password: string) => Promise<void>
   onLogout?: () => Promise<void>
+  onResendVerification?: () => Promise<string>
+  onForgotPassword?: (email: string) => Promise<string>
+  onResetPassword?: (token: string, newPassword: string) => Promise<string>
   onClearAuthError?: () => void
+  onClearAuthNotice?: () => void
+  onClearResetToken?: () => void
   onLoadAllProjects?: () => Promise<Project[]>
   onSelectProject?: (id: string) => Promise<void>
   onCreateNewProject?: () => Promise<void>
@@ -92,10 +99,17 @@ export const EditorView: React.FC<EditorViewProps> = ({
   user = null,
   isAuthLoading = false,
   authError = null,
+  authNotice = null,
+  resetTokenFromUrl = null,
   onLogin,
   onRegister,
   onLogout,
+  onResendVerification,
+  onForgotPassword,
+  onResetPassword,
   onClearAuthError,
+  onClearAuthNotice,
+  onClearResetToken,
   onLoadAllProjects,
   onSelectProject,
   onCreateNewProject,
@@ -326,15 +340,39 @@ export const EditorView: React.FC<EditorViewProps> = ({
                 user={user}
                 isAuthLoading={isAuthLoading}
                 authError={authError}
+                resetTokenFromUrl={resetTokenFromUrl}
                 onLogin={onLogin}
                 onRegister={onRegister}
                 onLogout={onLogout}
+                onResendVerification={onResendVerification}
+                onForgotPassword={onForgotPassword}
+                onResetPassword={onResetPassword}
                 onClearAuthError={onClearAuthError}
+                onClearResetToken={onClearResetToken}
                 onOpenCloudProjects={() => setShowCloudModal(true)}
               />
             )}
           </div>
         </header>
+
+        {/* Notificaciones de Autenticación / Importación */}
+        {authNotice && (
+          <div className="bg-indigo-50 border-b border-indigo-200 px-6 py-2 flex items-center justify-between text-xs font-semibold text-indigo-800">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+              <span>{authNotice}</span>
+            </div>
+            {onClearAuthNotice && (
+              <button
+                type="button"
+                onClick={onClearAuthNotice}
+                className="text-indigo-500 hover:text-indigo-700 font-bold"
+              >
+                Cerrar
+              </button>
+            )}
+          </div>
+        )}
 
         {onLoadAllProjects && onSelectProject && onCreateNewProject && onDeleteProject && (
           <CloudProjectsModal
