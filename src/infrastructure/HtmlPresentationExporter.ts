@@ -1,6 +1,7 @@
 import type { Project } from '../models/Project'
 import type { Slide } from '../models/Slide'
 import type { IExporter, ExportResult } from '../models/ports/IExporter'
+import { sanitizeInlineHtml } from '../utils/typographyStyles'
 
 /**
  * Función utilitaria para sanitizar texto y prevenir inyecciones XSS en el HTML exportado.
@@ -454,8 +455,8 @@ export class HtmlPresentationExporter implements IExporter {
     author: string,
     formattedDate: string
   ): string {
-    const safeSlideTitle = escapeHtml(slide.title)
-    const safeContent = escapeHtml(slide.content)
+    const safeSlideTitle = slide.titleHtml ? sanitizeInlineHtml(slide.titleHtml) : escapeHtml(slide.title)
+    const safeContent = slide.contentHtml ? sanitizeInlineHtml(slide.contentHtml) : escapeHtml(slide.content)
     const imgUrl = escapeHtml(slide.imageConfig?.url || slide.imageUrl || '')
     const safeCaption = escapeHtml(slide.imageConfig?.caption || slide.imageCaption || '')
     const activeClass = index === 0 ? ' active' : ''
@@ -466,7 +467,14 @@ export class HtmlPresentationExporter implements IExporter {
     const fontItalicStyle = typo?.isItalic ? 'font-style: italic;' : ''
     const textAlignStyle = typo?.textAlign ? `text-align: ${typo.textAlign};` : ''
     const titleCustomStyle = `${fontFamilyStyle} ${fontWeightStyle} ${fontItalicStyle} ${textAlignStyle}`.trim()
-    const contentCustomStyle = `${fontFamilyStyle} ${fontItalicStyle} ${textAlignStyle}`.trim()
+
+    const cFamily = typo?.contentFontFamily ?? typo?.fontFamily
+    const cFamilyStyle = cFamily === 'serif' ? 'font-family: Georgia, serif;' : cFamily === 'mono' ? 'font-family: ui-monospace, Consolas, monospace;' : ''
+    const cWeightStyle = typo?.contentIsBold ? 'font-weight: 700;' : ''
+    const cItalicStyle = typo?.contentIsItalic ? 'font-style: italic;' : ''
+    const cAlign = typo?.contentTextAlign ?? typo?.textAlign
+    const cAlignStyle = cAlign ? `text-align: ${cAlign};` : ''
+    const contentCustomStyle = `${cFamilyStyle} ${cWeightStyle} ${cItalicStyle} ${cAlignStyle}`.trim()
 
     const isVideo = slide.imageConfig?.mediaType === 'video'
     const mediaTag = isVideo

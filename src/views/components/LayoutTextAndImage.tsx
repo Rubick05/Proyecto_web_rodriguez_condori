@@ -2,6 +2,7 @@ import React from 'react'
 import type { Slide } from '../../models/Slide'
 import { InteractiveCanvasImage } from './InteractiveCanvasImage'
 import { getTypographyClasses } from '../../utils/typographyStyles'
+import { RichTextBlock } from './RichTextBlock'
 
 export interface LayoutProps {
   slide: Slide
@@ -11,8 +12,7 @@ export interface LayoutProps {
 
 /**
  * Layout 3: Texto e Imagen combinados (Capa View)
- * Diseño a dos columnas equilibrado para explicaciones técnicas con gráficos o capturas,
- * con soporte de tipografía personalizada y movimiento de imagen en canvas.
+ * Diseño a dos columnas equilibrado con formato independiente por bloque/selección y multimedia interactiva.
  */
 export const LayoutTextAndImage: React.FC<LayoutProps> = ({
   slide,
@@ -26,19 +26,25 @@ export const LayoutTextAndImage: React.FC<LayoutProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full items-center max-w-5xl mx-auto w-full">
         {/* Columna Izquierda: Textos con formato dinámico */}
         <div className="flex flex-col space-y-4">
-          <textarea
-            value={slide.title}
-            onChange={(e) => onUpdate?.({ title: e.target.value })}
+          <RichTextBlock
+            field="title"
+            slideId={slide.id}
+            plainText={slide.title}
+            html={slide.titleHtml}
             placeholder="Título de la diapositiva..."
-            rows={2}
-            className={`${styles.titleCombined} text-slate-800 leading-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-600 focus:outline-none transition-colors w-full pb-1 resize-none`}
+            isEditable={true}
+            onChange={(title, titleHtml) => onUpdate?.({ title, titleHtml })}
+            className={`${styles.titleCombined} text-slate-800 leading-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-600 transition-colors w-full pb-1 break-words`}
           />
-          <textarea
-            value={slide.content}
-            onChange={(e) => onUpdate?.({ content: e.target.value })}
+          <RichTextBlock
+            field="content"
+            slideId={slide.id}
+            plainText={slide.content}
+            html={slide.contentHtml}
             placeholder="Puntos clave, explicación o viñetas..."
-            rows={5}
-            className={`${styles.contentCombined} text-slate-600 leading-relaxed bg-transparent border border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 rounded-lg p-3 resize-none focus:outline-none transition-colors`}
+            isEditable={true}
+            onChange={(content, contentHtml) => onUpdate?.({ content, contentHtml })}
+            className={`${styles.contentCombined} text-slate-600 leading-relaxed bg-transparent border border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 rounded-lg p-3 min-h-[7rem] max-h-[38vh] overflow-y-auto transition-colors whitespace-pre-wrap break-words`}
           />
         </div>
 
@@ -59,14 +65,25 @@ export const LayoutTextAndImage: React.FC<LayoutProps> = ({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 h-full items-center max-w-5xl mx-auto w-full">
       <div className="flex flex-col space-y-4">
-        <h2 className={`${styles.titleCombined} text-slate-900 tracking-tight leading-snug break-words`}>
-          {slide.title}
-        </h2>
-        <div className={`${styles.contentCombined} text-slate-600 leading-relaxed whitespace-pre-line font-normal`}>
-          {slide.content}
-        </div>
+        <RichTextBlock
+          field="title"
+          slideId={slide.id}
+          plainText={slide.title}
+          html={slide.titleHtml}
+          isEditable={false}
+          className={`${styles.titleCombined} text-slate-900 tracking-tight leading-snug break-words`}
+        />
+        <RichTextBlock
+          field="content"
+          slideId={slide.id}
+          plainText={slide.content}
+          html={slide.contentHtml}
+          isEditable={false}
+          className={`${styles.contentCombined} text-slate-600 leading-relaxed whitespace-pre-line break-words`}
+        />
       </div>
-      <div className="relative h-64 sm:h-80 w-full overflow-hidden rounded-2xl flex items-center justify-center">
+
+      <div className="relative h-64 sm:h-80 w-full rounded-2xl overflow-hidden flex items-center justify-center">
         <InteractiveCanvasImage
           imageConfig={slide.imageConfig}
           fallbackUrl={slide.imageUrl}

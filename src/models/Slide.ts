@@ -17,6 +17,10 @@ export interface SlideTypography {
   isBold: boolean
   isItalic: boolean
   textAlign: TextAlignType
+  contentFontFamily?: FontFamilyType
+  contentIsBold?: boolean
+  contentIsItalic?: boolean
+  contentTextAlign?: TextAlignType
 }
 
 /**
@@ -40,8 +44,10 @@ export interface SlideImageConfig {
 export interface Slide {
   id: string
   title: string
+  titleHtml?: string
   layout: SlideLayoutType
   content: string
+  contentHtml?: string
   typography?: SlideTypography
   imageConfig?: SlideImageConfig
   imageUrl?: string
