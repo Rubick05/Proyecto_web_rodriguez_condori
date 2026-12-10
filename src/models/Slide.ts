@@ -24,6 +24,8 @@ export interface SlideTypography {
  */
 export interface SlideImageConfig {
   url: string
+  mediaType?: 'image' | 'video'
+  publicId?: string
   caption?: string
   x: number       // Posición horizontal en porcentaje relativo (0% a 100%)
   y: number       // Posición vertical en porcentaje relativo (0% a 100%)

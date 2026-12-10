@@ -1,8 +1,11 @@
 import React, { useState, useRef } from 'react'
 import type { Project } from '../../models/Project'
 import type { Slide, SlideLayoutType } from '../../models/Slide'
+import type { User as AuthUser } from '../../models/User'
 import { SlideRenderer } from '../components/SlideRenderer'
 import { FormattingToolbar } from '../components/FormattingToolbar'
+import { AuthHeaderButton } from '../components/AuthHeaderButton'
+import { CloudProjectsModal } from '../components/CloudProjectsModal'
 import {
   Play,
   Plus,
@@ -45,6 +48,17 @@ export interface EditorViewProps {
   onPrint: () => void
   onImportProject: (jsonString: string) => Promise<void>
   isSaving?: boolean
+  user?: AuthUser | null
+  isAuthLoading?: boolean
+  authError?: string | null
+  onLogin?: (email: string, password: string) => Promise<void>
+  onRegister?: (name: string, email: string, password: string) => Promise<void>
+  onLogout?: () => Promise<void>
+  onClearAuthError?: () => void
+  onLoadAllProjects?: () => Promise<Project[]>
+  onSelectProject?: (id: string) => Promise<void>
+  onCreateNewProject?: () => Promise<void>
+  onDeleteProject?: (id: string) => Promise<void>
 }
 
 /**
@@ -75,6 +89,17 @@ export const EditorView: React.FC<EditorViewProps> = ({
   onPrint,
   onImportProject,
   isSaving = false,
+  user = null,
+  isAuthLoading = false,
+  authError = null,
+  onLogin,
+  onRegister,
+  onLogout,
+  onClearAuthError,
+  onLoadAllProjects,
+  onSelectProject,
+  onCreateNewProject,
+  onDeleteProject,
 }) => {
   const [showNotes, setShowNotes] = useState(false)
   const [savedSuccess, setSavedSuccess] = useState(false)
@@ -82,6 +107,7 @@ export const EditorView: React.FC<EditorViewProps> = ({
   const [isExporting, setIsExporting] = useState(false)
   const [importSuccess, setImportSuccess] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
+  const [showCloudModal, setShowCloudModal] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -293,8 +319,34 @@ export const EditorView: React.FC<EditorViewProps> = ({
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Presentar</span>
             </button>
+
+            {/* Autenticación con Neon / Proyectos en la Nube */}
+            {onLogin && onRegister && onLogout && (
+              <AuthHeaderButton
+                user={user}
+                isAuthLoading={isAuthLoading}
+                authError={authError}
+                onLogin={onLogin}
+                onRegister={onRegister}
+                onLogout={onLogout}
+                onClearAuthError={onClearAuthError}
+                onOpenCloudProjects={() => setShowCloudModal(true)}
+              />
+            )}
           </div>
         </header>
+
+        {onLoadAllProjects && onSelectProject && onCreateNewProject && onDeleteProject && (
+          <CloudProjectsModal
+            isOpen={showCloudModal}
+            activeProjectId={project.id}
+            onClose={() => setShowCloudModal(false)}
+            onLoadAllProjects={onLoadAllProjects}
+            onSelectProject={onSelectProject}
+            onCreateNewProject={onCreateNewProject}
+            onDeleteProject={onDeleteProject}
+          />
+        )}
 
         {/* Notificaciones de Importación */}
         {importSuccess && (

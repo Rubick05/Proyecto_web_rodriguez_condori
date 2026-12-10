@@ -1,5 +1,8 @@
 import React, { useRef, useState } from 'react'
 import type { SlideImageConfig } from '../../models/Slide'
+import type { MediaAsset } from '../../models/MediaAsset'
+import { CloudinaryMediaUploader } from '../../infrastructure/CloudinaryMediaUploader'
+import { MediaLibraryModal } from './MediaLibraryModal'
 import { clampPosition, clampWidth } from '../../utils/canvasMath'
 import {
   Upload,
@@ -7,6 +10,8 @@ import {
   Move,
   Maximize2,
   Trash2,
+  FolderHeart,
+  Loader2,
 } from 'lucide-react'
 
 export interface InteractiveCanvasImageProps {
@@ -28,6 +33,7 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
   onUpdateImage,
 }) => {
   const currentUrl = imageConfig?.url || fallbackUrl || DEFAULT_SAMPLE_IMAGE
+  const currentMediaType = imageConfig?.mediaType || 'image'
   const currentCaption = imageConfig?.caption || ''
   const currentX = imageConfig?.x ?? 25
   const currentY = imageConfig?.y ?? 20
@@ -39,6 +45,9 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
   const [isDragging, setIsDragging] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
   const [showUrlInput, setShowUrlInput] = useState(false)
+  const [showLibrary, setShowLibrary] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [tempUrl, setTempUrl] = useState('')
 
   // Drag handler con Pointer Events
@@ -82,6 +91,8 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
     onUpdateImage({
       imageConfig: {
         url: currentUrl,
+        mediaType: currentMediaType,
+        publicId: imageConfig?.publicId,
         caption: currentCaption,
         x: safePos.x,
         y: safePos.y,
@@ -133,6 +144,8 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
     onUpdateImage({
       imageConfig: {
         url: currentUrl,
+        mediaType: currentMediaType,
+        publicId: imageConfig?.publicId,
         caption: currentCaption,
         x: currentX,
         y: currentY,
@@ -151,11 +164,46 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
     }
   }
 
-  // Carga de archivo local desde la computadora
-  const handleLocalFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Carga de foto o video: intenta subir a Cloudinary si hay sesión; si no, fallback local Base64 para fotos
+  const handleLocalFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
 
+    setUploadError(null)
+    const isVideo = file.type.startsWith('video/')
+
+    try {
+      setUploadProgress(5)
+      const uploader = new CloudinaryMediaUploader()
+      const asset = await uploader.uploadFile(file, (pct) => setUploadProgress(pct))
+      onUpdateImage({
+        imageUrl: asset.url,
+        imageConfig: {
+          url: asset.url,
+          mediaType: asset.resourceType,
+          publicId: asset.publicId,
+          caption: currentCaption,
+          x: currentX,
+          y: currentY,
+          width: currentWidth,
+        },
+      })
+      setUploadProgress(null)
+      return
+    } catch (err) {
+      setUploadProgress(null)
+      if (isVideo) {
+        setUploadError(
+          err instanceof Error
+            ? err.message
+            : 'Inicia sesión con Google para subir videos a Cloudinary',
+        )
+        return
+      }
+    }
+
+    // Fallback offline-first para imágenes locales cuando no hay sesión o backend
     const reader = new FileReader()
     reader.onload = (event) => {
       const base64 = event.target?.result as string
@@ -163,6 +211,7 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
         imageUrl: base64,
         imageConfig: {
           url: base64,
+          mediaType: 'image',
           caption: currentCaption,
           x: currentX,
           y: currentY,
@@ -171,16 +220,33 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
       })
     }
     reader.readAsDataURL(file)
-    e.target.value = ''
+  }
+
+  const handleSelectFromLibrary = (asset: MediaAsset) => {
+    onUpdateImage({
+      imageUrl: asset.url,
+      imageConfig: {
+        url: asset.url,
+        mediaType: asset.resourceType,
+        publicId: asset.publicId,
+        caption: currentCaption,
+        x: currentX,
+        y: currentY,
+        width: currentWidth,
+      },
+    })
   }
 
   const handleUrlSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!tempUrl.trim()) return
+    const clean = tempUrl.trim()
+    if (!clean) return
+    const isVideoUrl = /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(clean) || clean.includes('/video/upload/')
     onUpdateImage({
-      imageUrl: tempUrl.trim(),
+      imageUrl: clean,
       imageConfig: {
-        url: tempUrl.trim(),
+        url: clean,
+        mediaType: isVideoUrl ? 'video' : 'image',
         caption: currentCaption,
         x: currentX,
         y: currentY,
@@ -197,6 +263,7 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
       imageCaption: '',
       imageConfig: {
         url: '',
+        mediaType: 'image',
         caption: '',
         x: 25,
         y: 20,
@@ -218,11 +285,20 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
         }}
       >
         <div className="w-full rounded-xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-900">
-          <img
-            src={currentUrl}
-            alt={altText}
-            className="w-full h-auto max-h-[50vh] object-contain"
-          />
+          {currentMediaType === 'video' ? (
+            <video
+              src={currentUrl}
+              controls
+              playsInline
+              className="w-full h-auto max-h-[50vh] object-contain"
+            />
+          ) : (
+            <img
+              src={currentUrl}
+              alt={altText}
+              className="w-full h-auto max-h-[50vh] object-contain"
+            />
+          )}
         </div>
         {currentCaption && (
           <p className="text-xs text-slate-500 italic text-center mt-2 px-2">
@@ -236,13 +312,19 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
   // Render en Modo Edición
   return (
     <>
-      {/* Input de archivo local oculto */}
+      {/* Input de archivo local (Foto o Video) oculto */}
       <input
         type="file"
         ref={fileInputRef}
-        accept="image/*"
+        accept="image/*,video/*"
         onChange={handleLocalFileChange}
         className="hidden"
+      />
+
+      <MediaLibraryModal
+        isOpen={showLibrary}
+        onClose={() => setShowLibrary(false)}
+        onSelectAsset={handleSelectFromLibrary}
       />
 
       <div
@@ -260,15 +342,35 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
           touchAction: 'none',
         }}
       >
-        {/* Contenedor de Imagen */}
+        {/* Contenedor de Imagen o Video */}
         <div className="relative w-full rounded-xl overflow-hidden shadow-md border-2 border-indigo-400/40 bg-slate-900/95">
-          <img
-            src={currentUrl}
-            alt={altText}
-            className="w-full h-auto max-h-[45vh] object-contain pointer-events-none"
-          />
+          {currentMediaType === 'video' ? (
+            <video
+              src={currentUrl}
+              controls
+              playsInline
+              className="w-full h-auto max-h-[45vh] object-contain"
+              onPointerDown={(e) => e.stopPropagation()}
+            />
+          ) : (
+            <img
+              src={currentUrl}
+              alt={altText}
+              className="w-full h-auto max-h-[45vh] object-contain pointer-events-none"
+            />
+          )}
 
-          {/* Barra de Controles Flotante Sobre la Imagen */}
+          {/* Barra de progreso de subida a Cloudinary */}
+          {uploadProgress !== null && (
+            <div className="absolute inset-0 bg-slate-900/80 flex flex-col items-center justify-center gap-2 z-30">
+              <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+              <span className="text-xs font-semibold text-white">
+                Subiendo a Cloudinary... {uploadProgress}%
+              </span>
+            </div>
+          )}
+
+          {/* Barra de Controles Flotante Sobre el Recurso */}
           <div
             className="absolute top-2 right-2 flex items-center gap-1 bg-slate-900/85 backdrop-blur-md p-1 rounded-lg border border-slate-700/80 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
             onPointerDown={(e) => e.stopPropagation()}
@@ -277,15 +379,23 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-              title="Subir imagen desde mi PC (Offline / Base64)"
+              title="Subir foto o video (Cloudinary / PC)"
             >
               <Upload className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
+              onClick={() => setShowLibrary(true)}
+              className="p-1 rounded text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-colors"
+              title="Elegir de Mi Biblioteca (Cloudinary)"
+            >
+              <FolderHeart className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={() => setShowUrlInput(!showUrlInput)}
               className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-              title="Pegar URL de imagen externa"
+              title="Pegar URL de foto o video externo"
             >
               <LinkIcon className="w-3.5 h-3.5" />
             </button>
@@ -293,7 +403,7 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
               type="button"
               onClick={handleClearImage}
               className="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
-              title="Quitar imagen"
+              title="Quitar recurso"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -353,6 +463,8 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
                 imageCaption: e.target.value,
                 imageConfig: {
                   url: currentUrl,
+                  mediaType: currentMediaType,
+                  publicId: imageConfig?.publicId,
                   caption: e.target.value,
                   x: currentX,
                   y: currentY,
@@ -363,6 +475,11 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
             placeholder="Pie de foto descriptivo..."
             className="w-full text-center text-xs text-slate-500 italic bg-transparent border-b border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:outline-none py-0.5"
           />
+          {uploadError && (
+            <p className="text-[11px] text-rose-600 text-center mt-1 font-medium bg-rose-50 px-2 py-0.5 rounded">
+              {uploadError}
+            </p>
+          )}
         </div>
       </div>
     </>

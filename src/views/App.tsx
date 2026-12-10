@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useProjectController } from '../controllers/useProjectController'
 import { useSlideController } from '../controllers/useSlideController'
+import { useAuthController } from '../controllers/useAuthController'
+import { HybridProjectRepository } from '../infrastructure/HybridProjectRepository'
 import { EditorView } from './containers/EditorView'
 import { PresentationView } from './containers/PresentationView'
 import { HtmlPresentationExporter } from '../infrastructure/HtmlPresentationExporter'
@@ -9,15 +11,17 @@ import { PdfPresentationExporter } from '../infrastructure/PdfPresentationExport
 import { downloadResult } from '../utils/fileDownloader'
 import { Loader2 } from 'lucide-react'
 
-/**
- * App Principal (Capa View)
- * 
- * Orquesta los controladores de Proyecto y Diapositivas,
- * gestiona la alternancia entre Modo Edición y Modo Presentación,
- * sincroniza la persistencia reactiva en IndexedDB, coordina los exportadores (PDF, HTML, JSON)
- * y la importación de archivos de respaldo.
- */
 export const App: React.FC = () => {
+  const { user, isAuthLoading, authError, login, register, logout, clearAuthError } =
+    useAuthController()
+  const userRef = useRef(user)
+  userRef.current = user
+
+  const hybridRepository = useMemo(
+    () => new HybridProjectRepository(() => Boolean(userRef.current)),
+    [],
+  )
+
   const {
     project,
     isLoading,
@@ -25,8 +29,10 @@ export const App: React.FC = () => {
     saveProject,
     updateProjectMeta,
     setProject,
+    createNewProject,
+    loadProject,
     importProjectFromJson,
-  } = useProjectController()
+  } = useProjectController({ repository: hybridRepository })
 
   const {
     slides,
@@ -90,6 +96,62 @@ export const App: React.FC = () => {
     goToSlide(0)
   }, [importProjectFromJson, setSlides, goToSlide])
 
+  const handleLogin = useCallback(
+    async (email: string, password: string) => {
+      const logged = await login(email, password)
+      if (project.author === 'Autor') {
+        updateProjectMeta({ author: logged.name })
+      }
+      await hybridRepository.save({
+        ...project,
+        author: project.author === 'Autor' ? logged.name : project.author,
+        slides,
+      })
+    },
+    [login, project, slides, updateProjectMeta, hybridRepository],
+  )
+
+  const handleRegister = useCallback(
+    async (name: string, email: string, password: string) => {
+      const created = await register(name, email, password)
+      if (project.author === 'Autor') {
+        updateProjectMeta({ author: created.name })
+      }
+      await hybridRepository.save({
+        ...project,
+        author: project.author === 'Autor' ? created.name : project.author,
+        slides,
+      })
+    },
+    [register, project, slides, updateProjectMeta, hybridRepository],
+  )
+
+  const handleLoadAllProjects = useCallback(
+    () => hybridRepository.getAll(),
+    [hybridRepository],
+  )
+
+  const handleSelectProject = useCallback(
+    async (id: string) => {
+      await loadProject(id)
+      goToSlide(0)
+    },
+    [loadProject, goToSlide],
+  )
+
+  const handleCreateNewProject = useCallback(async () => {
+    const created = await createNewProject('Nueva Presentación', user?.name || 'Autor')
+    setSlides(created.slides)
+    goToSlide(0)
+  }, [createNewProject, user?.name, setSlides, goToSlide])
+
+  const handleDeleteProject = useCallback(
+    async (id: string) => {
+      await hybridRepository.delete(id)
+    },
+    [hybridRepository],
+  )
+
   // Pantalla de carga mientras se inicializa IndexedDB
   if (isLoading) {
     return (
@@ -137,6 +199,17 @@ export const App: React.FC = () => {
       onPrint={handlePrint}
       onImportProject={handleImportProject}
       isSaving={isSaving}
+      user={user}
+      isAuthLoading={isAuthLoading}
+      authError={authError}
+      onLogin={handleLogin}
+      onRegister={handleRegister}
+      onLogout={logout}
+      onClearAuthError={clearAuthError}
+      onLoadAllProjects={handleLoadAllProjects}
+      onSelectProject={handleSelectProject}
+      onCreateNewProject={handleCreateNewProject}
+      onDeleteProject={handleDeleteProject}
     />
   )
 }

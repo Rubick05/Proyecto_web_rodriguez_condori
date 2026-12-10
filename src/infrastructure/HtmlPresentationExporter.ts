@@ -468,6 +468,11 @@ export class HtmlPresentationExporter implements IExporter {
     const titleCustomStyle = `${fontFamilyStyle} ${fontWeightStyle} ${fontItalicStyle} ${textAlignStyle}`.trim()
     const contentCustomStyle = `${fontFamilyStyle} ${fontItalicStyle} ${textAlignStyle}`.trim()
 
+    const isVideo = slide.imageConfig?.mediaType === 'video'
+    const mediaTag = isVideo
+      ? `<video src="${imgUrl}" controls playsinline style="max-width:100%;max-height:100%;border-radius:0.5rem;"></video>`
+      : `<img src="${imgUrl}" alt="${safeSlideTitle}" />`
+
     let layoutContent = ''
 
     switch (slide.layout) {
@@ -476,7 +481,7 @@ export class HtmlPresentationExporter implements IExporter {
           <div class="layout-image-only">
             ${safeSlideTitle ? `<h2 style="${titleCustomStyle}">${safeSlideTitle}</h2>` : ''}
             <div class="img-box">
-              <img src="${imgUrl}" alt="${safeSlideTitle}" />
+              ${mediaTag}
             </div>
             ${safeCaption ? `<p class="caption">${safeCaption}</p>` : ''}
           </div>`
@@ -491,7 +496,7 @@ export class HtmlPresentationExporter implements IExporter {
             </div>
             <div>
               <div class="img-box">
-                <img src="${imgUrl}" alt="${safeSlideTitle}" />
+                ${mediaTag}
               </div>
               ${safeCaption ? `<p style="font-size: 0.75rem; color: #94a3b8; font-style: italic; text-align: center; margin-top: 0.5rem;">${safeCaption}</p>` : ''}
             </div>
