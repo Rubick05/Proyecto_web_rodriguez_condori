@@ -473,7 +473,10 @@ export const EditorView: React.FC<EditorViewProps> = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation()
-                          onDeleteSlide(idx)
+                          const titulo = s.title?.trim() || `Diapositiva ${idx + 1}`
+                          if (window.confirm(`¿Eliminar "${titulo}"? Esta acción no se puede deshacer.`)) {
+                            onDeleteSlide(idx)
+                          }
                         }}
                         className="p-1 text-slate-400 hover:text-rose-600"
                         title="Eliminar"
