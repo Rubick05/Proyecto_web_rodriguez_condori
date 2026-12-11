@@ -236,3 +236,9 @@ En desarrollo, Vite redirige las peticiones `/api/*` al servidor de `localhost:3
 | `build_full_presentation.py` | `python3 scripts/build_full_presentation.py` | Genera la versión completa de `Presentacion_Proyecto_Fases_Web.pptx` |
 
 > Los scripts de Python necesitan la librería `python-pptx`: `pip install python-pptx`. Ambos escriben el mismo archivo, así que el último que se ejecute reemplaza al anterior.
+
+---
+
+## 🤝 Contribuir
+
+El flujo de ramas, el formato de commits y la checklist de Pull Requests están en [CONTRIBUTING.md](CONTRIBUTING.md).
