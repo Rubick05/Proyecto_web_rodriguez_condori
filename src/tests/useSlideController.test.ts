@@ -26,6 +26,23 @@ describe('useSlideController (TDD)', () => {
     expect(result.current.activeSlide?.layout).toBe('image-only')
   })
 
+  it('debe aplicar los datos iniciales al añadir una diapositiva', () => {
+    const project = createDefaultProject('Test Slides')
+    const { result } = renderHook(() => useSlideController(project.slides))
+
+    act(() => {
+      result.current.addSlide('text-only', { title: 'Conclusiones' })
+    })
+    act(() => {
+      result.current.addSlide('image-only')
+    })
+
+    expect(result.current.slides).toHaveLength(3)
+    expect(result.current.slides[1].title).toBe('Conclusiones')
+    expect(result.current.currentIndex).toBe(2)
+    expect(result.current.activeSlide?.layout).toBe('image-only')
+  })
+
   it('debe navegar hacia adelante y hacia atrás', () => {
     const project = createDefaultProject('Test Slides')
     const { result } = renderHook(() => useSlideController(project.slides))
