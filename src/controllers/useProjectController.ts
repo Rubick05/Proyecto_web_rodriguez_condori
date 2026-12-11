@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { type Project, createDefaultProject } from '../models/Project'
 import type { IProjectRepository } from '../models/ports/IProjectRepository'
 import { IndexedDbProjectRepository } from '../infrastructure/IndexedDbProjectRepository'
@@ -34,6 +34,11 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [isSaving, setIsSaving] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
+  const autoSaveDelay = options?.autoSaveDelay ?? 0
+
+  // Última versión del proyecto confirmada en el repositorio (para detectar cambios pendientes)
+  const lastPersistedRef = useRef<Project | null>(null)
+  const projectRef = useRef<Project>(project)
 
   // Carga inicial desde el repositorio
   const loadInitial = useCallback(async () => {
@@ -46,11 +51,13 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
         const target = options?.projectId 
           ? allProjects.find(p => p.id === options.projectId) || allProjects[0]
           : allProjects[0]
+        lastPersistedRef.current = target
         setProject(target)
       } else {
         // Si no hay ninguno guardado en IndexedDB, persistimos el inicial
         const initial = createDefaultProject()
         await repository.save(initial)
+        lastPersistedRef.current = initial
         setProject(initial)
       }
     } catch (err) {
@@ -71,6 +78,7 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
     setError(null)
     try {
       await repository.save(toSave)
+      lastPersistedRef.current = toSave
     } catch (err) {
       console.error('[useProjectController] Error al guardar proyecto:', err)
       setError(err instanceof Error ? err.message : 'Error al guardar')
@@ -95,6 +103,7 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
     setIsSaving(true)
     try {
       await repository.save(newProj)
+      lastPersistedRef.current = newProj
       setProject(newProj)
       return newProj
     } catch (err) {
@@ -111,6 +120,7 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
     try {
       const found = await repository.getById(id)
       if (found) {
+        lastPersistedRef.current = found
         setProject(found)
       } else {
         throw new Error(`Proyecto ${id} no encontrado`)
@@ -152,6 +162,7 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
       }
 
       await repository.save(importedProject)
+      lastPersistedRef.current = importedProject
       setProject(importedProject)
       return importedProject
     } catch (err) {
@@ -162,6 +173,29 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
       setIsSaving(false)
     }
   }, [repository])
+
+  // Autoguardado con debounce: persiste el proyecto tras `autoSaveDelay` ms sin cambios
+  useEffect(() => {
+    projectRef.current = project
+    if (isLoading || autoSaveDelay <= 0) return
+    if (project === lastPersistedRef.current) return
+
+    const timer = setTimeout(() => {
+      void saveProject(project)
+    }, autoSaveDelay)
+    return () => clearTimeout(timer)
+  }, [project, isLoading, autoSaveDelay, saveProject])
+
+  // Avisar al cerrar o recargar la pestaña si hay cambios sin guardar
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (lastPersistedRef.current && projectRef.current !== lastPersistedRef.current) {
+        event.preventDefault()
+      }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [])
 
   return {
     project,
