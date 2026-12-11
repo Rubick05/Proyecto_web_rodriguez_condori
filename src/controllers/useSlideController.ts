@@ -8,7 +8,7 @@ export interface UseSlideControllerReturn {
   goToSlide: (index: number) => void
   nextSlide: () => void
   prevSlide: () => void
-  addSlide: (layout?: SlideLayoutType) => void
+  addSlide: (layout?: SlideLayoutType, initialData?: Partial<Slide>) => void
   deleteSlide: (index: number) => void
   updateActiveSlide: (partial: Partial<Slide>) => void
   updateSlideAt: (index: number, partial: Partial<Slide>) => void
@@ -43,18 +43,17 @@ export function useSlideController(initialSlides: Slide[]): UseSlideControllerRe
   }, [])
 
   const addSlide = useCallback((layout: SlideLayoutType = 'text-only', initialData?: Partial<Slide>) => {
-    setSlides(prev => {
-      const newSlide = {
+    const newIndex = slides.length
+    setSlides(prev => [
+      ...prev,
+      {
         ...createDefaultSlide(prev.length, layout),
         ...initialData,
-      }
-      return [...prev, newSlide]
-    })
-    setSlides(prev => {
-      setCurrentIndex(prev.length - 1)
-      return prev
-    })
-  }, [])
+      },
+    ])
+    // Seleccionar la nueva diapositiva sin efectos secundarios dentro del updater
+    setCurrentIndex(newIndex)
+  }, [slides.length])
 
   const deleteSlide = useCallback((index: number) => {
     setSlides(prev => {
