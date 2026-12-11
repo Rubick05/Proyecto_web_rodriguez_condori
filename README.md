@@ -44,6 +44,7 @@ src/
     ├── IndexedDbRepository.test.ts      # Persistencia CRUD en IndexedDB
     ├── useSlideController.test.ts       # Lógica del controlador de diapositivas
     ├── useProjectController.test.ts     # Importación y persistencia de proyectos
+    ├── cloudSync.test.ts                # Repositorio híbrido y sincronización con el API
     └── exporters.test.ts                # Adaptadores de exportación HTML, PDF y JSON
 ```
 
@@ -127,7 +128,19 @@ db/schema.sql    # Tablas users, auth_tokens, projects y media_assets
 
 ## 🧪 Pruebas Unitarias (TDD)
 
-El proyecto cuenta con **24 pruebas unitarias automatizadas** que cubren el 100% de la lógica de negocio, repositorios, controladores, exportadores y matemáticas de contención geométrica:
+El proyecto cuenta con pruebas automatizadas en **Vitest** (entorno `jsdom` con `fake-indexeddb`), organizadas por capa:
+
+| Archivo | Qué valida |
+| :--- | :--- |
+| `models.test.ts` | Factorías de dominio y marcas de tiempo |
+| `canvasMath.test.ts` | Contención de imágenes dentro del canvas 16:9 |
+| `IndexedDbRepository.test.ts` | CRUD en IndexedDB |
+| `cloudSync.test.ts` | Repositorio híbrido y sincronización con el API |
+| `useSlideController.test.ts` | Navegación, alta, borrado y reordenamiento de diapositivas |
+| `useProjectController.test.ts` | Importación JSON y persistencia del proyecto |
+| `exporters.test.ts` | Exportadores HTML, PDF y JSON, impresión y sanitización XSS |
+
+Todas las pruebas se ejecutan también en GitHub Actions en cada push y pull request.
 
 ```bash
 # Ejecutar todas las pruebas unitarias
