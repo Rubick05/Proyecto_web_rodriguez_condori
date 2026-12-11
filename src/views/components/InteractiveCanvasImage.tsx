@@ -197,7 +197,7 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
         setUploadError(
           err instanceof Error
             ? err.message
-            : 'Inicia sesión con Google para subir videos a Cloudinary',
+            : 'Inicia sesión para subir videos a Cloudinary',
         )
         return
       }
