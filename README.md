@@ -49,6 +49,49 @@ src/
 
 ---
 
+## ☁️ Backend y API REST (Modo Nube)
+
+Además del modo local con IndexedDB, el proyecto incluye un API en **Express 5** que permite iniciar sesión con correo y contraseña y sincronizar presentaciones y archivos multimedia en la nube.
+
+```
+server/
+├── index.ts     # Rutas del API (auth, proyectos y multimedia)
+├── auth.ts      # Sesiones con cookies JWT firmadas (jose) y middleware requireAuth
+├── db.ts        # Cliente de Neon PostgreSQL
+└── email.ts     # Envío de correos con Resend
+api/index.ts     # Punto de entrada serverless para Vercel (reutiliza server/index.ts)
+db/schema.sql    # Tablas users, auth_tokens, projects y media_assets
+```
+
+| Método | Ruta | Sesión | Descripción |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/health` | — | Estado del servidor |
+| `GET` | `/api/auth/me` | — | Usuario de la sesión actual |
+| `POST` | `/api/auth/register` | — | Registro con nombre, correo y contraseña |
+| `POST` | `/api/auth/login` | — | Inicio de sesión |
+| `POST` | `/api/auth/logout` | — | Cierre de sesión |
+| `POST` | `/api/auth/verify-email` | — | Verificación de correo con token |
+| `POST` | `/api/auth/resend-verification` | ✅ | Reenvío del correo de verificación |
+| `POST` | `/api/auth/forgot-password` | — | Solicitud de recuperación de contraseña |
+| `POST` | `/api/auth/reset-password` | — | Cambio de contraseña con token |
+| `GET` | `/api/projects` | ✅ | Lista los proyectos del usuario |
+| `GET` | `/api/projects/:id` | ✅ | Obtiene un proyecto |
+| `PUT` | `/api/projects/:id` | ✅ | Crea o actualiza un proyecto |
+| `DELETE` | `/api/projects/:id` | ✅ | Elimina un proyecto |
+| `POST` | `/api/media/sign` | ✅ | Firma una subida directa a Cloudinary |
+| `GET` | `/api/media` | ✅ | Biblioteca multimedia del usuario |
+| `POST` | `/api/media` | ✅ | Registra un archivo subido |
+
+`HybridProjectRepository` decide dónde guardar: en la nube cuando hay sesión iniciada y en IndexedDB cuando no.
+
+### Despliegue en Vercel
+
+1. Importar el repositorio en Vercel (detecta Vite automáticamente: `npm run build`, salida `dist/`).
+2. Cargar las variables de entorno de `.env.example` en **Settings → Environment Variables**.
+3. `vercel.json` redirige `/api/*` a la función serverless `api/index.ts`, así frontend y API comparten dominio.
+
+---
+
 ## 🚀 Estado de Avance por Fases
 
 | Fase | Entregable | Estado |
@@ -121,10 +164,10 @@ Completa `.env.local` con tus llaves. El archivo está ignorado por Git y **nunc
 
 | Variable | Dónde se usa | Descripción |
 | :--- | :--- | :--- |
-| `VITE_GOOGLE_CLIENT_ID` | Frontend | Client ID de Google OAuth |
+| `VITE_GOOGLE_CLIENT_ID` | Frontend | Reservada para Google OAuth (actualmente no se usa) |
 | `VITE_CLOUDINARY_CLOUD_NAME` | Frontend | Nombre público de la nube de Cloudinary |
 | `DATABASE_URL` | Backend | Cadena de conexión de Neon PostgreSQL |
-| `GOOGLE_CLIENT_ID` | Backend | Mismo Client ID, para verificar el token en el servidor |
+| `GOOGLE_CLIENT_ID` | Backend | Reservada para Google OAuth (actualmente no se usa) |
 | `SESSION_SECRET` | Backend | Clave aleatoria de 32 caracteres o más para firmar las cookies de sesión |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Backend | Credenciales privadas de Cloudinary |
 | `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Backend (opcional) | Envío real de correos |
