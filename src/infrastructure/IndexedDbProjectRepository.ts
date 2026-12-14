@@ -83,18 +83,15 @@ export class IndexedDbProjectRepository implements IProjectRepository {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction([this.storeName], 'readwrite')
       const store = transaction.objectStore(this.storeName)
-      const request = store.put({
+      store.put({
         ...project,
         updatedAt: new Date().toISOString(),
       })
 
-      request.onsuccess = () => {
-        resolve()
-      }
-
-      request.onerror = () => {
-        reject(request.error)
-      }
+      // Resolver solo cuando la transacción quedó confirmada en disco
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error ?? new Error('Transacción de guardado abortada'))
     })
   }
 
@@ -103,15 +100,11 @@ export class IndexedDbProjectRepository implements IProjectRepository {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction([this.storeName], 'readwrite')
       const store = transaction.objectStore(this.storeName)
-      const request = store.delete(id)
+      store.delete(id)
 
-      request.onsuccess = () => {
-        resolve()
-      }
-
-      request.onerror = () => {
-        reject(request.error)
-      }
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error ?? new Error('Transacción de eliminación abortada'))
     })
   }
 }
