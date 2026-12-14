@@ -33,7 +33,7 @@ export class CloudinaryMediaUploader implements IMediaUploader {
     })
     const signData = (await signRes.json()) as SignResponse
     if (!signRes.ok) {
-      throw new Error(signData.error || 'Inicia sesión con Google para subir archivos a la nube')
+      throw new Error(signData.error || 'Inicia sesión para subir archivos a la nube')
     }
 
     // 2. Subir archivo directamente a Cloudinary con progreso real
