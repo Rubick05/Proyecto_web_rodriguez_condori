@@ -46,7 +46,7 @@ export const App: React.FC = () => {
     createNewProject,
     loadProject,
     importProjectFromJson,
-  } = useProjectController({ repository: hybridRepository })
+  } = useProjectController({ repository: hybridRepository, autoSaveDelay: 1500 })
 
   const {
     slides,
@@ -73,11 +73,15 @@ export const App: React.FC = () => {
 
   // Sincronizar cambios de slides hacia el proyecto
   useEffect(() => {
-    setProject(prev => ({
-      ...prev,
-      slides,
-      updatedAt: new Date().toISOString(),
-    }))
+    setProject(prev => {
+      // Evitar marcar el proyecto como modificado si las diapositivas no cambiaron
+      if (prev.slides === slides) return prev
+      return {
+        ...prev,
+        slides,
+        updatedAt: new Date().toISOString(),
+      }
+    })
   }, [slides, setProject])
 
   // Handlers de exportación y descarga directa
