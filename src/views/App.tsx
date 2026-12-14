@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useProjectController } from '../controllers/useProjectController'
 import { useSlideController } from '../controllers/useSlideController'
 import { useAuthController } from '../controllers/useAuthController'
+import { usePwaInstall } from '../controllers/usePwaInstall'
 import { HybridProjectRepository } from '../infrastructure/HybridProjectRepository'
 import { EditorView } from './containers/EditorView'
 import { PresentationView } from './containers/PresentationView'
@@ -28,6 +29,7 @@ export const App: React.FC = () => {
     clearAuthNotice,
     clearResetToken,
   } = useAuthController()
+  const { canInstall, installApp } = usePwaInstall()
   const userRef = useRef(user)
   userRef.current = user
 
@@ -235,6 +237,8 @@ export const App: React.FC = () => {
       onSelectProject={handleSelectProject}
       onCreateNewProject={handleCreateNewProject}
       onDeleteProject={handleDeleteProject}
+      canInstallPwa={canInstall}
+      onInstallPwa={installApp}
     />
   )
 }

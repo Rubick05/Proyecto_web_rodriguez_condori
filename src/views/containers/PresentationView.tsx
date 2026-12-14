@@ -41,6 +41,24 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
 }) => {
   const activeSlide = slides[currentIndex] || slides[0]
   const progressPercent = ((currentIndex + 1) / Math.max(slides.length, 1)) * 100
+  const touchStartXRef = React.useRef<number | null>(null)
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current
+    const diff = touchStartXRef.current - endX
+    touchStartXRef.current = null
+    if (Math.abs(diff) < 45) return
+    if (diff > 0) {
+      onNextSlide()
+    } else {
+      onPrevSlide()
+    }
+  }
 
   // Atajos de teclado para el presentador
   useEffect(() => {
@@ -80,7 +98,11 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
   return (
     <>
       {/* Contenedor Interactivo en Pantalla (Oculto en Impresión) */}
-      <div className="relative w-screen h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-10 select-none overflow-hidden print:hidden">
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative w-screen h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-10 select-none overflow-hidden print:hidden"
+      >
         {/* Diapositiva Activa con relación de aspecto 16:9 */}
         <div className="w-full max-w-5xl aspect-[16/9] max-h-[88vh] shadow-2xl transition-all duration-300">
           {activeSlide && (

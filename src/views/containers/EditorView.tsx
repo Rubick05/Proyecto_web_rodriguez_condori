@@ -27,6 +27,9 @@ import {
   FileDown,
   AlertCircle,
   User,
+  PanelLeft,
+  Smartphone,
+  X,
 } from 'lucide-react'
 
 export interface EditorViewProps {
@@ -66,6 +69,8 @@ export interface EditorViewProps {
   onSelectProject?: (id: string) => Promise<void>
   onCreateNewProject?: () => Promise<void>
   onDeleteProject?: (id: string) => Promise<void>
+  canInstallPwa?: boolean
+  onInstallPwa?: () => Promise<boolean>
 }
 
 /**
@@ -114,6 +119,8 @@ export const EditorView: React.FC<EditorViewProps> = ({
   onSelectProject,
   onCreateNewProject,
   onDeleteProject,
+  canInstallPwa = false,
+  onInstallPwa,
 }) => {
   const [showNotes, setShowNotes] = useState(false)
   const [savedSuccess, setSavedSuccess] = useState(false)
@@ -122,6 +129,7 @@ export const EditorView: React.FC<EditorViewProps> = ({
   const [importSuccess, setImportSuccess] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [showCloudModal, setShowCloudModal] = useState(false)
+  const [mobileSlidesOpen, setMobileSlidesOpen] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -172,9 +180,17 @@ export const EditorView: React.FC<EditorViewProps> = ({
       {/* Contenedor Interactivo en Pantalla (Oculto en Impresión) */}
       <div className="flex flex-col h-screen w-screen bg-slate-100 overflow-hidden font-sans print:hidden">
         {/* Barra Superior de Herramientas */}
-        <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 shadow-xs z-10">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg shrink-0">
+        <header className="min-h-16 bg-white border-b border-slate-200 px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-xs z-10">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileSlidesOpen(true)}
+              className="md:hidden p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg shrink-0"
+              title="Ver lista de diapositivas"
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
+            <div className="hidden sm:flex p-2 bg-indigo-50 text-indigo-600 rounded-lg shrink-0">
               <LayoutTemplate className="w-5 h-5" />
             </div>
             <div className="flex flex-col min-w-0 flex-1 max-w-sm">
@@ -325,10 +341,23 @@ export const EditorView: React.FC<EditorViewProps> = ({
               )}
             </div>
 
+            {/* Botón de Instalación PWA (cuando el navegador lo permite) */}
+            {canInstallPwa && onInstallPwa && (
+              <button
+                type="button"
+                onClick={() => void onInstallPwa()}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors"
+                title="Instalar como aplicación en tu dispositivo"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Instalar App</span>
+              </button>
+            )}
+
             {/* Botón de Presentación */}
             <button
               onClick={onStartPresentation}
-              className="flex items-center gap-2 px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm hover:shadow transition-all"
+              className="flex items-center gap-2 px-3 sm:px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm hover:shadow transition-all"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Presentar</span>
@@ -401,20 +430,42 @@ export const EditorView: React.FC<EditorViewProps> = ({
         )}
 
         {/* Cuerpo Principal: Sidebar + Canvas + Panel de Notas */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden relative">
+          {/* Backdrop móvil para el drawer de diapositivas */}
+          {mobileSlidesOpen && (
+            <div
+              className="fixed inset-0 bg-slate-900/50 z-30 md:hidden"
+              onClick={() => setMobileSlidesOpen(false)}
+            />
+          )}
+
           {/* Barra Lateral Izquierda: Miniaturas y Lista de Diapositivas */}
-          <aside className="w-64 bg-slate-50 border-r border-slate-200 flex flex-col shrink-0">
+          <aside
+            className={`${
+              mobileSlidesOpen ? 'fixed inset-y-0 left-0 z-40 flex shadow-2xl' : 'hidden'
+            } md:static md:flex w-64 bg-slate-50 border-r border-slate-200 flex-col shrink-0`}
+          >
             <div className="p-3 border-b border-slate-200 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Diapositivas ({slides.length})
               </span>
-              <button
-                onClick={() => onAddSlide('text-only')}
-                className="flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded-md transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Añadir</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => onAddSlide('text-only')}
+                  className="flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded-md transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Añadir</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileSlidesOpen(false)}
+                  className="md:hidden p-1 text-slate-400 hover:text-slate-600 rounded"
+                  title="Cerrar panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Lista de miniaturas */}
