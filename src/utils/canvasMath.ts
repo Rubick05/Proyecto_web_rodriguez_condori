@@ -28,3 +28,10 @@ export function clampWidth(newWidth: number, currentX: number): number {
   const maxAvailable = Math.max(0, 100 - currentX)
   return clamp(newWidth, 15, Math.min(maxAvailable, 95))
 }
+
+/**
+ * Limita el tamaño mínimo en modo canvas libre (permite rebasar los bordes del slide).
+ */
+export function clampFreeSize(rawSize: number, minSize: number = 5, maxSize: number = 220): number {
+  return clamp(rawSize, minSize, maxSize)
+}

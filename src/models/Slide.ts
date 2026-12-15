@@ -37,6 +37,26 @@ export interface SlideImageConfig {
   height?: number // Altura en porcentaje relativo o automático proporcional
 }
 
+export type CanvasElementType = 'image' | 'icon'
+
+/**
+ * Elemento complementario libre (imagen adicional o icono vectorial) dentro del canvas
+ * Puede posicionarse o redimensionarse incluso rebasando los límites (0% - 100%) en edición.
+ */
+export interface SlideCanvasElement {
+  id: string
+  type: CanvasElementType
+  x: number
+  y: number
+  width: number
+  height?: number
+  zIndex?: number
+  url?: string
+  mediaType?: 'image' | 'video'
+  iconName?: string
+  color?: string
+}
+
 /**
  * Entidad de Dominio: Slide (Diapositiva)
  * Representa una unidad de presentación independiente y agnóstica de frameworks UI.
@@ -50,6 +70,7 @@ export interface Slide {
   contentHtml?: string
   typography?: SlideTypography
   imageConfig?: SlideImageConfig
+  elements?: SlideCanvasElement[]
   imageUrl?: string
   imageCaption?: string
   notes?: string

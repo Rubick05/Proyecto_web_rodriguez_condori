@@ -450,10 +450,10 @@ export class HtmlPresentationExporter implements IExporter {
   private renderSlideMarkup(
     slide: Slide,
     index: number,
-    total: number,
-    projectTitle: string,
-    author: string,
-    formattedDate: string
+    _total: number,
+    _projectTitle: string,
+    _author: string,
+    _formattedDate: string
   ): string {
     const safeSlideTitle = slide.titleHtml ? sanitizeInlineHtml(slide.titleHtml) : escapeHtml(slide.title)
     const safeContent = slide.contentHtml ? sanitizeInlineHtml(slide.contentHtml) : escapeHtml(slide.content)
@@ -521,25 +521,28 @@ export class HtmlPresentationExporter implements IExporter {
         break
     }
 
+    const elementsHtml = (slide.elements || [])
+      .map((el) => {
+        const z = el.zIndex ?? 25
+        if (el.type === 'image' && el.url) {
+          const safeUrl = escapeHtml(el.url)
+          const inner =
+            el.mediaType === 'video'
+              ? `<video src="${safeUrl}" controls playsinline style="width:100%;height:auto;border-radius:8px;"></video>`
+              : `<img src="${safeUrl}" alt="" style="width:100%;height:auto;border-radius:8px;display:block;" />`
+          return `<div style="position:absolute;left:${el.x}%;top:${el.y}%;width:${el.width}%;z-index:${z};">${inner}</div>`
+        }
+        return ''
+      })
+      .join('')
+
     return `
     <!-- Slide ${index + 1} -->
-    <section class="slide-wrapper slide-page${activeClass}" data-slide-index="${index}">
-      <header class="slide-header">
-        <div class="brand">
-          <span class="brand-dot"></span>
-          <span>${projectTitle}</span>
-        </div>
-        ${author ? `<span>${author}</span>` : ''}
-      </header>
-
+    <section class="slide-wrapper slide-page${activeClass}" data-slide-index="${index}" style="position:relative;overflow:hidden;">
       <main class="slide-content">
         ${layoutContent}
       </main>
-
-      <footer class="slide-footer">
-        <span>${formattedDate}</span>
-        <span class="slide-counter">${index + 1} / ${total}</span>
-      </footer>
+      ${elementsHtml}
     </section>`
   }
 }

@@ -3,7 +3,7 @@ import type { SlideImageConfig } from '../../models/Slide'
 import type { MediaAsset } from '../../models/MediaAsset'
 import { CloudinaryMediaUploader } from '../../infrastructure/CloudinaryMediaUploader'
 import { MediaLibraryModal } from './MediaLibraryModal'
-import { clampPosition, clampWidth } from '../../utils/canvasMath'
+import { clampFreeSize, clampPosition, clampWidth } from '../../utils/canvasMath'
 import {
   Upload,
   Link as LinkIcon,
@@ -19,6 +19,7 @@ export interface InteractiveCanvasImageProps {
   fallbackUrl?: string
   altText?: string
   isEditable?: boolean
+  allowOverflow?: boolean
   onUpdateImage: (partial: { imageUrl?: string; imageCaption?: string; imageConfig?: SlideImageConfig }) => void
 }
 
@@ -30,6 +31,7 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
   fallbackUrl,
   altText = 'Imagen de la diapositiva',
   isEditable = false,
+  allowOverflow = true,
   onUpdateImage,
 }) => {
   const currentUrl = imageConfig?.url || fallbackUrl || DEFAULT_SAMPLE_IMAGE
@@ -85,8 +87,9 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
     const rawX = dragStartRef.current.initialX + deltaX
     const rawY = dragStartRef.current.initialY + deltaY
 
-    // Aplicar clamp estricto dentro del canvas
-    const safePos = clampPosition(rawX, rawY, currentWidth, 40)
+    const safePos = allowOverflow
+      ? { x: Math.round(rawX * 10) / 10, y: Math.round(rawY * 10) / 10 }
+      : clampPosition(rawX, rawY, currentWidth, 40)
 
     onUpdateImage({
       imageConfig: {
@@ -139,7 +142,9 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
     const deltaWidth = ((e.clientX - resizeStartRef.current.startClientX) / parentRect.width) * 100
     const rawWidth = resizeStartRef.current.initialWidth + deltaWidth
 
-    const safeWidth = clampWidth(rawWidth, currentX)
+    const safeWidth = allowOverflow
+      ? Math.round(clampFreeSize(rawWidth, 8, 220) * 10) / 10
+      : clampWidth(rawWidth, currentX)
 
     onUpdateImage({
       imageConfig: {
@@ -290,13 +295,13 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
               src={currentUrl}
               controls
               playsInline
-              className="w-full h-auto max-h-[50vh] object-contain"
+              className="w-full h-auto object-contain"
             />
           ) : (
             <img
               src={currentUrl}
               alt={altText}
-              className="w-full h-auto max-h-[50vh] object-contain"
+              className="w-full h-auto object-contain"
             />
           )}
         </div>
@@ -349,14 +354,14 @@ export const InteractiveCanvasImage: React.FC<InteractiveCanvasImageProps> = ({
               src={currentUrl}
               controls
               playsInline
-              className="w-full h-auto max-h-[45vh] object-contain"
+              className="w-full h-auto object-contain"
               onPointerDown={(e) => e.stopPropagation()}
             />
           ) : (
             <img
               src={currentUrl}
               alt={altText}
-              className="w-full h-auto max-h-[45vh] object-contain pointer-events-none"
+              className="w-full h-auto object-contain pointer-events-none"
             />
           )}
 

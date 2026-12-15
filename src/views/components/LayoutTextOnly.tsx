@@ -11,8 +11,7 @@ export interface LayoutProps {
 
 /**
  * Layout 1: Solo Texto (Capa View)
- * Enfoque en tipografía limpia, jerarquía de títulos y contenido narrativo con formato personalizable
- * tanto por bloque independiente como por selección parcial de texto.
+ * Ocupa el lienzo limpio completo con formato independiente por bloque o selección parcial.
  */
 export const LayoutTextOnly: React.FC<LayoutProps> = ({
   slide,
@@ -23,7 +22,7 @@ export const LayoutTextOnly: React.FC<LayoutProps> = ({
 
   if (isEditable) {
     return (
-      <div className="flex flex-col h-full justify-center space-y-4 max-w-3xl mx-auto w-full overflow-hidden">
+      <div className="flex flex-col h-full justify-center space-y-4 max-w-4xl mx-auto w-full p-8 sm:p-12 overflow-hidden">
         <RichTextBlock
           field="title"
           slideId={slide.id}
@@ -42,14 +41,14 @@ export const LayoutTextOnly: React.FC<LayoutProps> = ({
           placeholder="Ingresa aquí las ideas clave, puntos o texto explicativo..."
           isEditable={true}
           onChange={(content, contentHtml) => onUpdate?.({ content, contentHtml })}
-          className={`${styles.contentCombined} text-slate-600 leading-relaxed bg-transparent border border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 rounded-lg p-3 min-h-[9rem] max-h-[42vh] overflow-y-auto transition-colors whitespace-pre-wrap break-words`}
+          className={`${styles.contentCombined} text-slate-600 leading-relaxed bg-transparent border border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 rounded-lg p-3 min-h-[10rem] max-h-[55vh] overflow-y-auto transition-colors whitespace-pre-wrap break-words`}
         />
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col h-full justify-center max-w-3xl mx-auto w-full space-y-5 animate-fadeIn">
+    <div className="flex flex-col h-full justify-center max-w-4xl mx-auto w-full p-8 sm:p-12 space-y-5 animate-fadeIn">
       <RichTextBlock
         field="title"
         slideId={slide.id}

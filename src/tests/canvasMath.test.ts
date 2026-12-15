@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { clamp, clampPosition, clampWidth } from '../utils/canvasMath'
+import { clamp, clampFreeSize, clampPosition, clampWidth } from '../utils/canvasMath'
 
 describe('canvasMath (Canvas Clamping & Bounds)', () => {
   it('clamp debe restringir valores fuera de rango', () => {
@@ -33,5 +33,11 @@ describe('canvasMath (Canvas Clamping & Bounds)', () => {
 
     // No debe superar 95%
     expect(clampWidth(100, 0)).toBe(95)
+  })
+
+  it('clampFreeSize debe permitir tamaños superiores al 100% para sangrado libre', () => {
+    expect(clampFreeSize(130)).toBe(130)
+    expect(clampFreeSize(1)).toBe(5)
+    expect(clampFreeSize(500)).toBe(220)
   })
 })

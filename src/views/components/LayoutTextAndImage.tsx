@@ -12,7 +12,8 @@ export interface LayoutProps {
 
 /**
  * Layout 3: Texto e Imagen combinados (Capa View)
- * Diseño a dos columnas equilibrado con formato independiente por bloque/selección y multimedia interactiva.
+ * Columna izquierda con texto enriquecido y columna derecha donde la imagen
+ * puede expandirse libremente hasta los márgenes completos de su mitad.
  */
 export const LayoutTextAndImage: React.FC<LayoutProps> = ({
   slide,
@@ -23,9 +24,9 @@ export const LayoutTextAndImage: React.FC<LayoutProps> = ({
 
   if (isEditable) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full items-center max-w-5xl mx-auto w-full">
+      <div className="grid grid-cols-1 md:grid-cols-2 h-full w-full">
         {/* Columna Izquierda: Textos con formato dinámico */}
-        <div className="flex flex-col space-y-4">
+        <div className="flex flex-col justify-center space-y-4 p-6 sm:p-10 z-10">
           <RichTextBlock
             field="title"
             slideId={slide.id}
@@ -44,17 +45,18 @@ export const LayoutTextAndImage: React.FC<LayoutProps> = ({
             placeholder="Puntos clave, explicación o viñetas..."
             isEditable={true}
             onChange={(content, contentHtml) => onUpdate?.({ content, contentHtml })}
-            className={`${styles.contentCombined} text-slate-600 leading-relaxed bg-transparent border border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 rounded-lg p-3 min-h-[7rem] max-h-[38vh] overflow-y-auto transition-colors whitespace-pre-wrap break-words`}
+            className={`${styles.contentCombined} text-slate-600 leading-relaxed bg-transparent border border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 rounded-lg p-3 min-h-[8rem] max-h-[50vh] overflow-y-auto transition-colors whitespace-pre-wrap break-words`}
           />
         </div>
 
-        {/* Columna Derecha: Canvas de Imagen */}
-        <div className="relative h-64 sm:h-72 w-full rounded-2xl bg-slate-50/70 border-2 border-dashed border-slate-200/80 overflow-hidden shadow-inner flex items-center justify-center">
+        {/* Columna Derecha: Área completa de imagen expandible hasta los márgenes */}
+        <div className="relative h-full w-full min-h-[220px] border-l border-dashed border-slate-200/70">
           <InteractiveCanvasImage
             imageConfig={slide.imageConfig}
             fallbackUrl={slide.imageUrl}
             altText={slide.title}
             isEditable={true}
+            allowOverflow={true}
             onUpdateImage={(updated) => onUpdate?.(updated)}
           />
         </div>
@@ -63,8 +65,8 @@ export const LayoutTextAndImage: React.FC<LayoutProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 h-full items-center max-w-5xl mx-auto w-full">
-      <div className="flex flex-col space-y-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 h-full w-full">
+      <div className="flex flex-col justify-center space-y-4 p-6 sm:p-10">
         <RichTextBlock
           field="title"
           slideId={slide.id}
@@ -83,12 +85,13 @@ export const LayoutTextAndImage: React.FC<LayoutProps> = ({
         />
       </div>
 
-      <div className="relative h-64 sm:h-80 w-full rounded-2xl overflow-hidden flex items-center justify-center">
+      <div className="relative h-full w-full min-h-[220px]">
         <InteractiveCanvasImage
           imageConfig={slide.imageConfig}
           fallbackUrl={slide.imageUrl}
           altText={slide.title}
           isEditable={false}
+          allowOverflow={true}
           onUpdateImage={() => {}}
         />
       </div>

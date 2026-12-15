@@ -1,16 +1,15 @@
 import React, { useState, useRef } from 'react'
 import type { Project } from '../../models/Project'
-import type { Slide, SlideLayoutType } from '../../models/Slide'
+import type { Slide, SlideCanvasElement, SlideLayoutType } from '../../models/Slide'
 import type { User as AuthUser } from '../../models/User'
 import { SlideRenderer } from '../components/SlideRenderer'
 import { FormattingToolbar } from '../components/FormattingToolbar'
+import { SlideThumbnailItem } from '../components/SlideThumbnailItem'
 import { AuthHeaderButton } from '../components/AuthHeaderButton'
 import { CloudProjectsModal } from '../components/CloudProjectsModal'
 import {
   Play,
   Plus,
-  Trash2,
-  ChevronUp,
   ChevronDown,
   LayoutTemplate,
   Type,
@@ -167,6 +166,36 @@ export const EditorView: React.FC<EditorViewProps> = ({
     }
     reader.readAsText(file)
     e.target.value = ''
+  }
+
+  const handleAddImageElement = () => {
+    if (!activeSlide) return
+    const nextEl: SlideCanvasElement = {
+      id: `el-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'image',
+      x: 35,
+      y: 25,
+      width: 30,
+      zIndex: 25 + (activeSlide.elements?.length || 0),
+      url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=900&auto=format&fit=crop&q=80',
+      mediaType: 'image',
+    }
+    onUpdateActiveSlide({ elements: [...(activeSlide.elements || []), nextEl] })
+  }
+
+  const handleAddIconElement = (iconName: string) => {
+    if (!activeSlide) return
+    const nextEl: SlideCanvasElement = {
+      id: `el-icon-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'icon',
+      iconName,
+      color: '#4f46e5',
+      x: 45,
+      y: 40,
+      width: 10,
+      zIndex: 30 + (activeSlide.elements?.length || 0),
+    }
+    onUpdateActiveSlide({ elements: [...(activeSlide.elements || []), nextEl] })
   }
 
   const layouts: { type: SlideLayoutType; label: string; icon: React.ReactNode }[] = [
@@ -384,6 +413,16 @@ export const EditorView: React.FC<EditorViewProps> = ({
           </div>
         </header>
 
+        {/* Sub-Navbar de Formato Tipográfico e Inserción de Elementos */}
+        {activeSlide && (
+          <FormattingToolbar
+            typography={activeSlide.typography}
+            onUpdateTypography={(typography) => onUpdateActiveSlide({ typography })}
+            onAddImageElement={handleAddImageElement}
+            onAddIconElement={handleAddIconElement}
+          />
+        )}
+
         {/* Notificaciones de Autenticación / Importación */}
         {authNotice && (
           <div className="bg-indigo-50 border-b border-indigo-200 px-6 py-2 flex items-center justify-between text-xs font-semibold text-indigo-800">
@@ -468,92 +507,35 @@ export const EditorView: React.FC<EditorViewProps> = ({
               </div>
             </div>
 
-            {/* Lista de miniaturas */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            {/* Lista de miniaturas visuales 16:9 */}
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
               {slides.map((s, idx) => (
-                <div
+                <SlideThumbnailItem
                   key={s.id}
-                  onClick={() => onSelectSlide(idx)}
-                  className={`group relative flex items-center gap-2 p-2 rounded-xl cursor-pointer transition-all border ${
-                    idx === currentIndex
-                      ? 'bg-white border-indigo-500 shadow-sm ring-2 ring-indigo-500/20'
-                      : 'bg-white/60 hover:bg-white border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {/* Número */}
-                  <span className="text-[11px] font-mono font-bold text-slate-400 w-4 text-right shrink-0">
-                    {idx + 1}
-                  </span>
-
-                  {/* Previsualización en miniatura */}
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-slate-800 truncate">
-                      {s.title || `Diapositiva ${idx + 1}`}
-                    </div>
-                    <div className="text-[10px] text-slate-400 capitalize flex items-center gap-1 mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                      {s.layout}
-                    </div>
-                  </div>
-
-                  {/* Acciones de reordenamiento y eliminación */}
-                  <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-opacity">
-                    <button
-                      disabled={idx === 0}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onReorderSlides(idx, idx - 1)
-                      }}
-                      className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20"
-                      title="Subir"
-                    >
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      disabled={idx === slides.length - 1}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onReorderSlides(idx, idx + 1)
-                      }}
-                      className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20"
-                      title="Bajar"
-                    >
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </button>
-                    {slides.length > 1 && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          const titulo = s.title?.trim() || `Diapositiva ${idx + 1}`
-                          if (window.confirm(`¿Eliminar "${titulo}"? Esta acción no se puede deshacer.`)) {
-                            onDeleteSlide(idx)
-                          }
-                        }}
-                        className="p-1 text-slate-400 hover:text-rose-600"
-                        title="Eliminar"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  slide={s}
+                  index={idx}
+                  totalSlides={slides.length}
+                  isActive={idx === currentIndex}
+                  onSelect={() => {
+                    onSelectSlide(idx)
+                    setMobileSlidesOpen(false)
+                  }}
+                  onMoveUp={() => onReorderSlides(idx, idx - 1)}
+                  onMoveDown={() => onReorderSlides(idx, idx + 1)}
+                  onDelete={() => {
+                    const titulo = s.title?.trim() || `Diapositiva ${idx + 1}`
+                    if (window.confirm(`¿Eliminar "${titulo}"? Esta acción no se puede deshacer.`)) {
+                      onDeleteSlide(idx)
+                    }
+                  }}
+                />
               ))}
             </div>
           </aside>
 
           {/* Área Central: Canvas del Diapositiva */}
-          <main className="flex-1 flex flex-col items-center justify-center p-3 md:p-6 overflow-hidden relative">
-            {/* Barra Flotante de Formato Tipográfico */}
-            {activeSlide && (
-              <div className="mb-2 shrink-0">
-                <FormattingToolbar
-                  typography={activeSlide.typography}
-                  onUpdateTypography={(typography) => onUpdateActiveSlide({ typography })}
-                />
-              </div>
-            )}
-
-            <div className="w-full max-w-4xl aspect-[16/9] max-h-[72vh]">
+          <main className="flex-1 flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden relative">
+            <div className="w-full max-w-4xl aspect-[16/9] max-h-[75vh]">
               {activeSlide ? (
                 <SlideRenderer
                   slide={activeSlide}
