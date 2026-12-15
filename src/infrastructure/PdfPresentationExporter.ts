@@ -2,12 +2,15 @@ import { jsPDF } from 'jspdf'
 import type { Project } from '../models/Project'
 import type { IExporter, ExportResult } from '../models/ports/IExporter'
 
+const TITLE_PT: Record<string, number> = { sm: 16, md: 20, lg: 24, xl: 30 }
+const BODY_PT: Record<string, number> = { sm: 10, md: 12, lg: 15, xl: 18 }
+
 /**
  * Adaptador de Infraestructura: Exportador a Archivo PDF Directo
- * 
+ *
  * Implementa el puerto IExporter (Clean Architecture).
- * Genera un archivo binario PDF nativo descargable (.pdf) con formato apaisado 16:9,
- * estructurando títulos, bloques tipográficos, contenedores de imágenes y paginación.
+ * Genera un PDF vectorial 16:9 apaisado respetando tipografía independiente,
+ * modo imagen completo y elementos complementarios en capas.
  */
 export class PdfPresentationExporter implements IExporter {
   readonly formatName = 'Documento PDF'
@@ -21,131 +24,159 @@ export class PdfPresentationExporter implements IExporter {
       format: [297, 167.06],
     })
 
-    const total = project.slides.length
-    const formattedDate = new Date().toLocaleDateString('es-ES', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
+    const slideW = 297
+    const slideH = 167.06
 
     project.slides.forEach((slide, index) => {
       if (index > 0) {
-        doc.addPage([297, 167.06], 'landscape')
+        doc.addPage([slideW, slideH], 'landscape')
       }
 
-      // 1. Encabezado
-      doc.setFillColor(79, 70, 229) // Indigo
-      doc.circle(20, 15, 1.5, 'F')
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(9)
-      doc.setTextColor(100, 116, 139)
-      doc.text((project.title || 'Presentación').toUpperCase(), 25, 16)
-
-      if (project.author) {
-        doc.setFont('helvetica', 'normal')
-        doc.text(project.author, 277, 16, { align: 'right' })
-      }
-
-      doc.setDrawColor(226, 232, 240)
-      doc.setLineWidth(0.3)
-      doc.line(20, 20, 277, 20)
-
-      // 2. Pie de Página
-      doc.line(20, 150, 277, 150)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      doc.setTextColor(148, 163, 184)
-      doc.text(formattedDate, 20, 156)
-
-      doc.setFont('courier', 'bold')
-      doc.text(`${index + 1} / ${total}`, 277, 156, { align: 'right' })
-
-      // 3. Contenido según el layout
       const slideTitle = slide.title || `Diapositiva ${index + 1}`
       const imgUrl = slide.imageConfig?.url || slide.imageUrl || ''
       const imgCaption = slide.imageConfig?.caption || slide.imageCaption || ''
 
-      const typoFont = slide.typography?.fontFamily === 'serif' ? 'times' : slide.typography?.fontFamily === 'mono' ? 'courier' : 'helvetica'
-      const titleStyle = slide.typography?.isItalic ? (slide.typography.isBold !== false ? 'bolditalic' : 'italic') : (slide.typography?.isBold !== false ? 'bold' : 'normal')
-      const bodyStyle = slide.typography?.isItalic ? 'italic' : 'normal'
+      const typo = slide.typography
+      const titleFont =
+        typo?.fontFamily === 'serif' ? 'times' : typo?.fontFamily === 'mono' ? 'courier' : 'helvetica'
+      const titleStyle = typo?.isItalic
+        ? typo.isBold !== false
+          ? 'bolditalic'
+          : 'italic'
+        : typo?.isBold !== false
+          ? 'bold'
+          : 'normal'
+
+      const cFamily = typo?.contentFontFamily ?? typo?.fontFamily
+      const bodyFont = cFamily === 'serif' ? 'times' : cFamily === 'mono' ? 'courier' : 'helvetica'
+      const bodyStyle = typo?.contentIsItalic
+        ? typo.contentIsBold
+          ? 'bolditalic'
+          : 'italic'
+        : typo?.contentIsBold
+          ? 'bold'
+          : 'normal'
+
+      const titlePt = TITLE_PT[typo?.titleSize || 'lg'] || 24
+      const bodyPt = BODY_PT[typo?.contentSize || 'md'] || 12
 
       switch (slide.layout) {
         case 'image-only': {
-          doc.setFont(typoFont, titleStyle)
-          doc.setFontSize(18)
-          doc.setTextColor(15, 23, 42)
-          doc.text(slideTitle, 148.5, 34, { align: 'center' })
+          const xMm = ((slide.imageConfig?.x ?? 10) / 100) * slideW
+          const yMm = ((slide.imageConfig?.y ?? 10) / 100) * slideH
+          const wMm = Math.min(slideW - Math.max(0, xMm), ((slide.imageConfig?.width ?? 80) / 100) * slideW)
+          const hMm = Math.min(slideH - Math.max(0, yMm), Math.max(40, wMm * 0.56))
 
-          // Marco gráfico para la imagen
           doc.setFillColor(241, 245, 249)
-          doc.roundedRect(35, 40, 227, 95, 3, 3, 'F')
+          doc.roundedRect(Math.max(0, xMm), Math.max(0, yMm), Math.max(20, wMm), hMm, 3, 3, 'F')
           doc.setDrawColor(203, 213, 225)
-          doc.roundedRect(35, 40, 227, 95, 3, 3, 'D')
+          doc.roundedRect(Math.max(0, xMm), Math.max(0, yMm), Math.max(20, wMm), hMm, 3, 3, 'D')
 
           doc.setFont('helvetica', 'italic')
           doc.setFontSize(10)
-          doc.setTextColor(148, 163, 184)
-          doc.text(imgUrl ? `[Imagen cargada]` : '[Imagen Principal]', 148.5, 88, { align: 'center' })
+          doc.setTextColor(100, 116, 139)
+          doc.text(
+            imgUrl ? `[Imagen / Video]` : '[Imagen Principal]',
+            Math.max(0, xMm) + Math.max(20, wMm) / 2,
+            Math.max(0, yMm) + hMm / 2,
+            { align: 'center' },
+          )
 
           if (imgCaption) {
-            doc.text(imgCaption, 148.5, 142, { align: 'center' })
+            doc.text(
+              imgCaption,
+              Math.max(0, xMm) + Math.max(20, wMm) / 2,
+              Math.min(slideH - 6, Math.max(0, yMm) + hMm + 6),
+              { align: 'center' },
+            )
           }
           break
         }
 
         case 'text-and-image': {
           // Columna Izquierda: Texto
-          doc.setFont(typoFont, titleStyle)
-          doc.setFontSize(18)
+          doc.setFont(titleFont, titleStyle)
+          doc.setFontSize(Math.min(titlePt, 24))
           doc.setTextColor(15, 23, 42)
           const titleLines = doc.splitTextToSize(slideTitle, 120)
-          doc.text(titleLines, 20, 40)
+          doc.text(titleLines, 20, 34)
 
-          doc.setFont(typoFont, bodyStyle)
-          doc.setFontSize(11)
+          doc.setFont(bodyFont, bodyStyle)
+          doc.setFontSize(bodyPt)
           doc.setTextColor(71, 85, 105)
           const contentLines = doc.splitTextToSize(slide.content || '', 120)
-          doc.text(contentLines, 20, 58)
+          doc.text(contentLines, 20, 56)
 
           // Columna Derecha: Ilustración
+          const colLeft = 152
+          const colW = 130
+          const boxX = colLeft + ((slide.imageConfig?.x ?? 10) / 100) * colW
+          const boxY = ((slide.imageConfig?.y ?? 15) / 100) * slideH
+          const boxW = Math.min(slideW - boxX, ((slide.imageConfig?.width ?? 80) / 100) * colW)
+          const boxH = Math.min(slideH - Math.max(8, boxY), Math.max(45, boxW * 0.65))
+
           doc.setFillColor(241, 245, 249)
-          doc.roundedRect(150, 36, 125, 95, 3, 3, 'F')
+          doc.roundedRect(Math.max(colLeft, boxX), Math.max(8, boxY), Math.max(20, boxW), boxH, 3, 3, 'F')
           doc.setDrawColor(203, 213, 225)
-          doc.roundedRect(150, 36, 125, 95, 3, 3, 'D')
+          doc.roundedRect(Math.max(colLeft, boxX), Math.max(8, boxY), Math.max(20, boxW), boxH, 3, 3, 'D')
 
           doc.setFont('helvetica', 'italic')
           doc.setFontSize(9)
-          doc.setTextColor(148, 163, 184)
-          doc.text(imgUrl ? `[Imagen cargada]` : '[Soporte Visual]', 212.5, 84, { align: 'center' })
+          doc.setTextColor(100, 116, 139)
+          doc.text(
+            imgUrl ? `[Imagen / Video]` : '[Soporte Visual]',
+            Math.max(colLeft, boxX) + Math.max(20, boxW) / 2,
+            Math.max(8, boxY) + boxH / 2,
+            { align: 'center' },
+          )
 
           if (imgCaption) {
-            doc.text(imgCaption, 212.5, 137, { align: 'center' })
+            doc.text(
+              imgCaption,
+              Math.max(colLeft, boxX) + Math.max(20, boxW) / 2,
+              Math.min(slideH - 6, Math.max(8, boxY) + boxH + 6),
+              { align: 'center' },
+            )
           }
           break
         }
 
         case 'text-only':
         default: {
-          doc.setFont(typoFont, titleStyle)
-          doc.setFontSize(22)
+          doc.setFont(titleFont, titleStyle)
+          doc.setFontSize(titlePt)
           doc.setTextColor(15, 23, 42)
-          const titleLines = doc.splitTextToSize(slideTitle, 240)
-          doc.text(titleLines, 20, 45)
+          const titleLines = doc.splitTextToSize(slideTitle, 250)
+          doc.text(titleLines, 22, 36)
 
-          doc.setFont(typoFont, bodyStyle)
-          doc.setFontSize(12)
+          doc.setFont(bodyFont, bodyStyle)
+          doc.setFontSize(bodyPt)
           doc.setTextColor(71, 85, 105)
-          const contentLines = doc.splitTextToSize(slide.content || '', 240)
-          doc.text(contentLines, 20, 68)
+          const contentLines = doc.splitTextToSize(slide.content || '', 250)
+          doc.text(contentLines, 22, 62)
           break
         }
       }
+
+      // Capas complementarias dentro del recuadro del slide
+      ;(slide.elements || []).forEach((el) => {
+        const elX = (el.x / 100) * slideW
+        const elY = (el.y / 100) * slideH
+        const elW = (el.width / 100) * slideW
+        if (elX + elW < 0 || elX > slideW || elY > slideH) return
+        doc.setDrawColor(99, 102, 241)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(8)
+        doc.setTextColor(79, 70, 229)
+        const label = el.type === 'icon' ? `[${el.iconName || 'Icono'}]` : '[Imagen capa]'
+        doc.text(label, Math.max(4, elX), Math.max(8, elY + 6))
+      })
     })
 
     const pdfBlob = doc.output('blob')
     const sanitizedFilename = (project.title || 'presentacion')
       .trim()
-      .replace(/[^a-zA-Z0-9_\-]/g, '_')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
       .replace(/_+/g, '_')
 
     return {
@@ -155,4 +186,3 @@ export class PdfPresentationExporter implements IExporter {
     }
   }
 }
-

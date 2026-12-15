@@ -19,6 +19,8 @@ export interface UseProjectControllerReturn {
   setProject: React.Dispatch<React.SetStateAction<Project>>
   createNewProject: (title?: string, author?: string) => Promise<Project>
   loadProject: (id: string) => Promise<void>
+  duplicateProject: (source: Project) => Promise<Project>
+  renameProject: (id: string, newTitle: string) => Promise<void>
   importProjectFromJson: (jsonString: string) => Promise<Project>
 }
 
@@ -132,6 +134,46 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
     }
   }, [repository])
 
+  const duplicateProject = useCallback(
+    async (source: Project): Promise<Project> => {
+      const now = new Date().toISOString()
+      const copy: Project = {
+        ...JSON.parse(JSON.stringify(source)),
+        id: `project-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+        title: `${source.title} (Copia)`,
+        createdAt: now,
+        updatedAt: now,
+      }
+      setIsSaving(true)
+      try {
+        await repository.save(copy)
+        return copy
+      } finally {
+        setIsSaving(false)
+      }
+    },
+    [repository],
+  )
+
+  const renameProject = useCallback(
+    async (id: string, newTitle: string) => {
+      const clean = newTitle.trim()
+      if (!clean) return
+      const now = new Date().toISOString()
+      if (id === projectRef.current.id) {
+        const updated = { ...projectRef.current, title: clean, updatedAt: now }
+        await repository.save(updated)
+        lastPersistedRef.current = updated
+        setProject(updated)
+        return
+      }
+      const existing = await repository.getById(id)
+      if (!existing) return
+      await repository.save({ ...existing, title: clean, updatedAt: now })
+    },
+    [repository],
+  )
+
   const importProjectFromJson = useCallback(async (jsonString: string): Promise<Project> => {
     setIsSaving(true)
     setError(null)
@@ -207,6 +249,8 @@ export function useProjectController(options?: UseProjectControllerOptions): Use
     setProject,
     createNewProject,
     loadProject,
+    duplicateProject,
+    renameProject,
     importProjectFromJson,
   }
 }

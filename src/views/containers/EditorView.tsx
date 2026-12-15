@@ -66,7 +66,9 @@ export interface EditorViewProps {
   onClearResetToken?: () => void
   onLoadAllProjects?: () => Promise<Project[]>
   onSelectProject?: (id: string) => Promise<void>
-  onCreateNewProject?: () => Promise<void>
+  onCreateNewProject?: (title?: string) => Promise<void>
+  onDuplicateProject?: (project: Project) => Promise<void>
+  onRenameProject?: (id: string, newTitle: string) => Promise<void>
   onDeleteProject?: (id: string) => Promise<void>
   canInstallPwa?: boolean
   onInstallPwa?: () => Promise<boolean>
@@ -117,6 +119,8 @@ export const EditorView: React.FC<EditorViewProps> = ({
   onLoadAllProjects,
   onSelectProject,
   onCreateNewProject,
+  onDuplicateProject,
+  onRenameProject,
   onDeleteProject,
   canInstallPwa = false,
   onInstallPwa,
@@ -446,10 +450,13 @@ export const EditorView: React.FC<EditorViewProps> = ({
           <CloudProjectsModal
             isOpen={showCloudModal}
             activeProjectId={project.id}
+            userName={user?.name}
             onClose={() => setShowCloudModal(false)}
             onLoadAllProjects={onLoadAllProjects}
             onSelectProject={onSelectProject}
             onCreateNewProject={onCreateNewProject}
+            onDuplicateProject={onDuplicateProject}
+            onRenameProject={onRenameProject}
             onDeleteProject={onDeleteProject}
           />
         )}

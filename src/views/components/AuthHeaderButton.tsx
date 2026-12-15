@@ -102,11 +102,11 @@ export const AuthHeaderButton: React.FC<AuthHeaderButtonProps> = ({
         <button
           type="button"
           onClick={onOpenCloudProjects}
-          className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
           title="Ver tus presentaciones guardadas en Neon"
         >
           <Cloud className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Mis Proyectos</span>
+          <span className="hidden sm:inline">Mis Proyectos</span>
         </button>
 
         <button

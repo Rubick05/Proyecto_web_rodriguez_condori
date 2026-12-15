@@ -50,5 +50,31 @@ describe('useProjectController (Import & Persistence)', () => {
       })
     ).rejects.toThrow()
   })
+
+  it('debe duplicar y renombrar proyectos en el repositorio', async () => {
+    const repo = new IndexedDbProjectRepository()
+    const { result } = renderHook(() => useProjectController({ repository: repo }))
+
+    let createdId = ''
+    await act(async () => {
+      const created = await result.current.createNewProject('Original', 'Miguel')
+      createdId = created.id
+    })
+
+    let copyId = ''
+    await act(async () => {
+      const copy = await result.current.duplicateProject(result.current.project)
+      copyId = copy.id
+    })
+
+    const savedCopy = await repo.getById(copyId)
+    expect(savedCopy?.title).toBe('Original (Copia)')
+    expect(copyId).not.toBe(createdId)
+
+    await act(async () => {
+      await result.current.renameProject(result.current.project.id, 'Renombrado')
+    })
+    expect(result.current.project.title).toBe('Renombrado')
+  })
 })
 

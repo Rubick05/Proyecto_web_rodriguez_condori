@@ -77,6 +77,47 @@ describe('Fase 4: Exporters (IExporter implementations)', () => {
       expect(html).not.toContain('<img src=x onerror=alert(1)>')
       expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     })
+
+    it('debe exportar capas de iconos SVG, imagenes posicionadas y tamanos de fuente', async () => {
+      const exporter = new HtmlPresentationExporter()
+      const project = setupTestProject()
+      project.slides[0].elements = [
+        {
+          id: 'el-1',
+          type: 'icon',
+          iconName: 'Rocket',
+          color: '#ef4444',
+          x: 75,
+          y: 12,
+          width: 14,
+          zIndex: 40,
+        },
+        {
+          id: 'el-2',
+          type: 'image',
+          url: 'https://example.com/extra-layer.png',
+          x: 10,
+          y: 60,
+          width: 28,
+          zIndex: 35,
+        },
+      ]
+      project.slides[1].imageConfig = {
+        url: 'https://example.com/full.png',
+        x: 5,
+        y: 8,
+        width: 90,
+      }
+
+      const result = await exporter.export(project)
+      const html = typeof result.content === 'string' ? result.content : ''
+
+      expect(html).toContain('<svg')
+      expect(html).toContain('stroke="#ef4444"')
+      expect(html).toContain('left:75%;top:12%;width:14%;z-index:40')
+      expect(html).toContain('https://example.com/extra-layer.png')
+      expect(html).toContain('left:5%;top:8%;width:90%')
+    })
   })
 
   describe('JsonProjectExporter', () => {

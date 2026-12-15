@@ -47,6 +47,8 @@ export const App: React.FC = () => {
     setProject,
     createNewProject,
     loadProject,
+    duplicateProject,
+    renameProject,
     importProjectFromJson,
   } = useProjectController({ repository: hybridRepository, autoSaveDelay: 1500 })
 
@@ -159,11 +161,28 @@ export const App: React.FC = () => {
     [loadProject, goToSlide],
   )
 
-  const handleCreateNewProject = useCallback(async () => {
-    const created = await createNewProject('Nueva Presentación', user?.name || 'Autor')
-    setSlides(created.slides)
-    goToSlide(0)
-  }, [createNewProject, user?.name, setSlides, goToSlide])
+  const handleCreateNewProject = useCallback(
+    async (title?: string) => {
+      const created = await createNewProject(title || 'Nueva Presentación', user?.name || 'Autor')
+      setSlides(created.slides)
+      goToSlide(0)
+    },
+    [createNewProject, user?.name, setSlides, goToSlide],
+  )
+
+  const handleDuplicateProject = useCallback(
+    async (source: typeof project) => {
+      await duplicateProject(source)
+    },
+    [duplicateProject],
+  )
+
+  const handleRenameProject = useCallback(
+    async (id: string, newTitle: string) => {
+      await renameProject(id, newTitle)
+    },
+    [renameProject],
+  )
 
   const handleDeleteProject = useCallback(
     async (id: string) => {
@@ -236,6 +255,8 @@ export const App: React.FC = () => {
       onLoadAllProjects={handleLoadAllProjects}
       onSelectProject={handleSelectProject}
       onCreateNewProject={handleCreateNewProject}
+      onDuplicateProject={handleDuplicateProject}
+      onRenameProject={handleRenameProject}
       onDeleteProject={handleDeleteProject}
       canInstallPwa={canInstall}
       onInstallPwa={installApp}

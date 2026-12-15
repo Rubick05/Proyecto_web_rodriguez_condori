@@ -2,6 +2,7 @@ import type { Project } from '../models/Project'
 import type { Slide } from '../models/Slide'
 import type { IExporter, ExportResult } from '../models/ports/IExporter'
 import { sanitizeInlineHtml } from '../utils/typographyStyles'
+import { getIconSvgMarkup } from '../utils/iconSvgStrings'
 
 /**
  * Función utilitaria para sanitizar texto y prevenir inyecciones XSS en el HTML exportado.
@@ -91,8 +92,8 @@ export class HtmlPresentationExporter implements IExporter {
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
       display: none;
       flex-direction: column;
-      justify-content: space-between;
-      padding: 2.5rem 3.5rem;
+      justify-content: center;
+      padding: 0;
       position: relative;
       overflow: hidden;
     }
@@ -138,7 +139,10 @@ export class HtmlPresentationExporter implements IExporter {
       flex-direction: column;
       justify-content: center;
       min-height: 0;
-      padding: 1rem 0;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      padding: 0;
     }
 
     .slide-footer {
@@ -161,9 +165,10 @@ export class HtmlPresentationExporter implements IExporter {
 
     /* Layouts específicos */
     .layout-text-only {
-      max-width: 800px;
+      max-width: 860px;
       margin: 0 auto;
       width: 100%;
+      padding: 2.5rem 3.5rem;
       text-align: left;
     }
     .layout-text-only h2 {
@@ -173,52 +178,29 @@ export class HtmlPresentationExporter implements IExporter {
       line-height: 1.25;
       margin-bottom: 1.25rem;
     }
-    .layout-text-only p {
+    .layout-text-only .slide-body {
       font-size: 1.15rem;
       color: #475569;
       line-height: 1.7;
       white-space: pre-line;
-      font-weight: 300;
+      font-weight: 400;
     }
 
     .layout-image-only {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      height: 100%;
-      justify-content: center;
-      gap: 0.75rem;
-    }
-    .layout-image-only h2 {
-      font-size: 1.75rem;
-      font-weight: 800;
-      color: #0f172a;
-    }
-    .layout-image-only .img-box {
-      flex: 1;
-      max-height: 380px;
-      width: 100%;
-      border-radius: 0.75rem;
-      overflow: hidden;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    }
-    .layout-image-only img {
+      position: relative;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-    }
-    .layout-image-only .caption {
-      font-size: 0.8rem;
-      color: #64748b;
-      font-style: italic;
     }
 
     .layout-text-and-image {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 2.5rem;
       align-items: center;
+      width: 100%;
       height: 100%;
+    }
+    .layout-text-and-image .text-col {
+      padding: 2rem 2.5rem;
     }
     .layout-text-and-image h2 {
       font-size: 1.85rem;
@@ -227,22 +209,16 @@ export class HtmlPresentationExporter implements IExporter {
       line-height: 1.25;
       margin-bottom: 0.75rem;
     }
-    .layout-text-and-image p {
+    .layout-text-and-image .slide-body {
       font-size: 1rem;
       color: #475569;
       line-height: 1.6;
       white-space: pre-line;
     }
-    .layout-text-and-image .img-box {
-      height: 300px;
-      border-radius: 0.75rem;
-      overflow: hidden;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    }
-    .layout-text-and-image img {
+    .layout-text-and-image .media-col {
+      position: relative;
       width: 100%;
       height: 100%;
-      object-fit: cover;
     }
 
     /* Barra de Navegación Flotante */
@@ -455,18 +431,31 @@ export class HtmlPresentationExporter implements IExporter {
     _author: string,
     _formattedDate: string
   ): string {
-    const safeSlideTitle = slide.titleHtml ? sanitizeInlineHtml(slide.titleHtml) : escapeHtml(slide.title)
+    const safeAltTitle = escapeHtml(slide.title)
+    const safeSlideTitle = slide.titleHtml ? sanitizeInlineHtml(slide.titleHtml) : safeAltTitle
     const safeContent = slide.contentHtml ? sanitizeInlineHtml(slide.contentHtml) : escapeHtml(slide.content)
-    const imgUrl = escapeHtml(slide.imageConfig?.url || slide.imageUrl || '')
+    const imgUrl = escapeHtml(
+      slide.imageConfig?.url ||
+        slide.imageUrl ||
+        'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&auto=format&fit=crop&q=80',
+    )
     const safeCaption = escapeHtml(slide.imageConfig?.caption || slide.imageCaption || '')
+    const imgX = slide.imageConfig?.x ?? 25
+    const imgY = slide.imageConfig?.y ?? 20
+    const imgW = slide.imageConfig?.width ?? 50
     const activeClass = index === 0 ? ' active' : ''
 
     const typo = slide.typography
+    const titleFontMap = { sm: '1.5rem', md: '1.875rem', lg: '2.5rem', xl: '3.25rem' }
+    const contentFontMap = { sm: '0.95rem', md: '1.125rem', lg: '1.4rem', xl: '1.75rem' }
+    const titleSizeCss = `font-size: ${titleFontMap[typo?.titleSize || 'lg']};`
+    const contentSizeCss = `font-size: ${contentFontMap[typo?.contentSize || 'md']};`
+
     const fontFamilyStyle = typo?.fontFamily === 'serif' ? 'font-family: Georgia, serif;' : typo?.fontFamily === 'mono' ? 'font-family: ui-monospace, Consolas, monospace;' : ''
     const fontWeightStyle = typo?.isBold === false ? 'font-weight: normal;' : 'font-weight: 800;'
     const fontItalicStyle = typo?.isItalic ? 'font-style: italic;' : ''
     const textAlignStyle = typo?.textAlign ? `text-align: ${typo.textAlign};` : ''
-    const titleCustomStyle = `${fontFamilyStyle} ${fontWeightStyle} ${fontItalicStyle} ${textAlignStyle}`.trim()
+    const titleCustomStyle = `${fontFamilyStyle} ${titleSizeCss} ${fontWeightStyle} ${fontItalicStyle} ${textAlignStyle}`.trim()
 
     const cFamily = typo?.contentFontFamily ?? typo?.fontFamily
     const cFamilyStyle = cFamily === 'serif' ? 'font-family: Georgia, serif;' : cFamily === 'mono' ? 'font-family: ui-monospace, Consolas, monospace;' : ''
@@ -474,12 +463,18 @@ export class HtmlPresentationExporter implements IExporter {
     const cItalicStyle = typo?.contentIsItalic ? 'font-style: italic;' : ''
     const cAlign = typo?.contentTextAlign ?? typo?.textAlign
     const cAlignStyle = cAlign ? `text-align: ${cAlign};` : ''
-    const contentCustomStyle = `${cFamilyStyle} ${cWeightStyle} ${cItalicStyle} ${cAlignStyle}`.trim()
+    const contentCustomStyle = `${cFamilyStyle} ${contentSizeCss} ${cWeightStyle} ${cItalicStyle} ${cAlignStyle}`.trim()
 
     const isVideo = slide.imageConfig?.mediaType === 'video'
-    const mediaTag = isVideo
-      ? `<video src="${imgUrl}" controls playsinline style="max-width:100%;max-height:100%;border-radius:0.5rem;"></video>`
-      : `<img src="${imgUrl}" alt="${safeSlideTitle}" />`
+    const mediaInnerTag = isVideo
+      ? `<video src="${imgUrl}" controls playsinline style="width:100%;height:auto;border-radius:0.75rem;display:block;box-shadow:0 12px 24px -6px rgba(0,0,0,0.22);"></video>`
+      : `<img src="${imgUrl}" alt="${safeAltTitle}" style="width:100%;height:auto;border-radius:0.75rem;display:block;box-shadow:0 12px 24px -6px rgba(0,0,0,0.22);" />`
+
+    const positionedMediaTag = `
+      <div style="position:absolute;left:${imgX}%;top:${imgY}%;width:${imgW}%;display:flex;flex-direction:column;align-items:center;">
+        ${mediaInnerTag}
+        ${safeCaption ? `<p style="font-size:0.75rem;color:#64748b;font-style:italic;text-align:center;margin-top:0.4rem;">${safeCaption}</p>` : ''}
+      </div>`
 
     let layoutContent = ''
 
@@ -487,26 +482,19 @@ export class HtmlPresentationExporter implements IExporter {
       case 'image-only':
         layoutContent = `
           <div class="layout-image-only">
-            ${safeSlideTitle ? `<h2 style="${titleCustomStyle}">${safeSlideTitle}</h2>` : ''}
-            <div class="img-box">
-              ${mediaTag}
-            </div>
-            ${safeCaption ? `<p class="caption">${safeCaption}</p>` : ''}
+            ${positionedMediaTag}
           </div>`
         break
 
       case 'text-and-image':
         layoutContent = `
           <div class="layout-text-and-image">
-            <div>
+            <div class="text-col">
               <h2 style="${titleCustomStyle}">${safeSlideTitle}</h2>
-              <p style="${contentCustomStyle}">${safeContent}</p>
+              <div class="slide-body" style="${contentCustomStyle}">${safeContent}</div>
             </div>
-            <div>
-              <div class="img-box">
-                ${mediaTag}
-              </div>
-              ${safeCaption ? `<p style="font-size: 0.75rem; color: #94a3b8; font-style: italic; text-align: center; margin-top: 0.5rem;">${safeCaption}</p>` : ''}
+            <div class="media-col">
+              ${positionedMediaTag}
             </div>
           </div>`
         break
@@ -516,7 +504,7 @@ export class HtmlPresentationExporter implements IExporter {
         layoutContent = `
           <div class="layout-text-only">
             <h2 style="${titleCustomStyle}">${safeSlideTitle}</h2>
-            <p style="${contentCustomStyle}">${safeContent}</p>
+            <div class="slide-body" style="${contentCustomStyle}">${safeContent}</div>
           </div>`
         break
     }
@@ -524,11 +512,15 @@ export class HtmlPresentationExporter implements IExporter {
     const elementsHtml = (slide.elements || [])
       .map((el) => {
         const z = el.zIndex ?? 25
+        if (el.type === 'icon') {
+          const svg = getIconSvgMarkup(el.iconName, el.color || '#4f46e5')
+          return `<div style="position:absolute;left:${el.x}%;top:${el.y}%;width:${el.width}%;z-index:${z};">${svg}</div>`
+        }
         if (el.type === 'image' && el.url) {
           const safeUrl = escapeHtml(el.url)
           const inner =
             el.mediaType === 'video'
-              ? `<video src="${safeUrl}" controls playsinline style="width:100%;height:auto;border-radius:8px;"></video>`
+              ? `<video src="${safeUrl}" controls playsinline style="width:100%;height:auto;border-radius:8px;display:block;"></video>`
               : `<img src="${safeUrl}" alt="" style="width:100%;height:auto;border-radius:8px;display:block;" />`
           return `<div style="position:absolute;left:${el.x}%;top:${el.y}%;width:${el.width}%;z-index:${z};">${inner}</div>`
         }
