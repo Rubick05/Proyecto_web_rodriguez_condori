@@ -60,14 +60,16 @@ Servicios externos (solo necesarios para el modo nube; sin ellos la app funciona
 
 ### 1. Instalador directo en Windows
 
-1. Clona o descarga el repositorio.
-2. Haz doble clic en `install-windows.bat` (o ejecutalo desde CMD/PowerShell):
+Opcion A (descarga directa sin usar Git, recomendada para revision):
+
+1. Descarga el instalador desde el enlace permanente de `main`: [Descargar install-windows.bat](https://github.com/Rubick05/Proyecto_web_rodriguez_condori/raw/main/install-windows.bat)
+2. Haz doble clic en `install-windows.bat`. El instalador descarga automaticamente la ultima version del repositorio en `%USERPROFILE%\SlidesApp`, verifica o instala Node.js LTS, instala dependencias, compila el proyecto y pregunta si deseas abrir la aplicacion.
+
+Opcion B (si ya clonaste el repositorio):
 
 ```bat
 install-windows.bat
 ```
-
-El instalador verifica e instala Node.js LTS si falta (via `winget`), instala las dependencias, crea `.env.local` desde `.env.example`, compila el proyecto y pregunta si deseas iniciar la aplicacion de inmediato.
 
 ### 2. Instalacion en Linux
 
