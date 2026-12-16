@@ -164,5 +164,6 @@ npm run preview     # Previsualizar compilacion local
 
 ## Documentacion adicional
 
+- Guia visual de arquitectura, flujos y algoritmos: [docs/GUIA_VISUAL_ARQUITECTURA.md](docs/GUIA_VISUAL_ARQUITECTURA.md)
 - Endpoints REST y guia de pruebas en Postman: [docs/API_ENDPOINTS_POSTMAN.md](docs/API_ENDPOINTS_POSTMAN.md)
 - Guia de ramas, commits y Pull Requests: [CONTRIBUTING.md](CONTRIBUTING.md)
