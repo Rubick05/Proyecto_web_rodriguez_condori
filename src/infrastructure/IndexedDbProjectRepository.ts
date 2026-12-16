@@ -52,7 +52,12 @@ export class IndexedDbProjectRepository implements IProjectRepository {
       const request = store.getAll()
 
       request.onsuccess = () => {
-        resolve((request.result as Project[]) || [])
+        const list = ((request.result as Project[]) || []).slice()
+        list.sort(
+          (a, b) =>
+            new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime(),
+        )
+        resolve(list)
       }
 
       request.onerror = () => {
@@ -85,7 +90,7 @@ export class IndexedDbProjectRepository implements IProjectRepository {
       const store = transaction.objectStore(this.storeName)
       store.put({
         ...project,
-        updatedAt: new Date().toISOString(),
+        updatedAt: project.updatedAt || new Date().toISOString(),
       })
 
       // Resolver solo cuando la transacción quedó confirmada en disco

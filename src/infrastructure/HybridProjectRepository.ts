@@ -29,6 +29,8 @@ export class HybridProjectRepository implements IProjectRepository {
       try {
         const remoteProjects = await this.remoteRepo.getAll()
         if (remoteProjects.length > 0) {
+          // Mantener copia local actualizada para continuidad offline
+          await Promise.all(remoteProjects.map((p) => this.localRepo.save(p).catch(() => {})))
           return remoteProjects
         }
       } catch (err) {
@@ -42,7 +44,10 @@ export class HybridProjectRepository implements IProjectRepository {
     if (this.isAuthenticated()) {
       try {
         const remote = await this.remoteRepo.getById(id)
-        if (remote) return remote
+        if (remote) {
+          await this.localRepo.save(remote).catch(() => {})
+          return remote
+        }
       } catch (err) {
         console.warn('[HybridProjectRepository] Fallback local getById:', err)
       }

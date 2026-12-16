@@ -40,6 +40,7 @@ export const App: React.FC = () => {
 
   const {
     project,
+    loadedRevision,
     isLoading,
     isSaving,
     saveProject,
@@ -50,7 +51,12 @@ export const App: React.FC = () => {
     duplicateProject,
     renameProject,
     importProjectFromJson,
-  } = useProjectController({ repository: hybridRepository, autoSaveDelay: 1500 })
+  } = useProjectController({
+    repository: hybridRepository,
+    autoSaveDelay: 1500,
+    authReady: !isAuthLoading,
+    authKey: user?.id ?? null,
+  })
 
   const {
     slides,
@@ -70,10 +76,10 @@ export const App: React.FC = () => {
 
   // Sincronizar slides del proyecto cargado al controlador de slides
   useEffect(() => {
-    if (project.slides && project.slides.length > 0) {
+    if (loadedRevision > 0 && project.slides && project.slides.length > 0) {
       setSlides(project.slides)
     }
-  }, [project.id])
+  }, [loadedRevision, setSlides])
 
   // Sincronizar cambios de slides hacia el proyecto
   useEffect(() => {
@@ -121,13 +127,16 @@ export const App: React.FC = () => {
   const handleLogin = useCallback(
     async (email: string, password: string) => {
       const logged = await login(email, password)
+      userRef.current = logged
+      const updatedAuthor = project.author === 'Autor' ? logged.name : project.author
       if (project.author === 'Autor') {
         updateProjectMeta({ author: logged.name })
       }
       await hybridRepository.save({
         ...project,
-        author: project.author === 'Autor' ? logged.name : project.author,
+        author: updatedAuthor,
         slides,
+        updatedAt: new Date().toISOString(),
       })
     },
     [login, project, slides, updateProjectMeta, hybridRepository],
@@ -136,17 +145,26 @@ export const App: React.FC = () => {
   const handleRegister = useCallback(
     async (name: string, email: string, password: string) => {
       const created = await register(name, email, password)
+      userRef.current = created
+      const updatedAuthor = project.author === 'Autor' ? created.name : project.author
       if (project.author === 'Autor') {
         updateProjectMeta({ author: created.name })
       }
       await hybridRepository.save({
         ...project,
-        author: project.author === 'Autor' ? created.name : project.author,
+        author: updatedAuthor,
         slides,
+        updatedAt: new Date().toISOString(),
       })
     },
     [register, project, slides, updateProjectMeta, hybridRepository],
   )
+
+  const handleLogout = useCallback(async () => {
+    await saveProject({ ...project, slides, updatedAt: new Date().toISOString() })
+    userRef.current = null
+    await logout()
+  }, [saveProject, project, slides, logout])
 
   const handleLoadAllProjects = useCallback(
     () => hybridRepository.getAll(),
@@ -245,7 +263,7 @@ export const App: React.FC = () => {
       resetTokenFromUrl={resetTokenFromUrl}
       onLogin={handleLogin}
       onRegister={handleRegister}
-      onLogout={logout}
+      onLogout={handleLogout}
       onResendVerification={resendVerification}
       onForgotPassword={forgotPassword}
       onResetPassword={resetPassword}

@@ -66,4 +66,24 @@ describe('IndexedDbProjectRepository (TDD)', () => {
     const retrieved = await repository.getById(project.id)
     expect(retrieved).toBeNull()
   })
+
+  it('debe devolver primero el proyecto actualizado mas recientemente', async () => {
+    const older = {
+      ...createDefaultProject('Proyecto Antiguo', 'A'),
+      id: 'a-oldest-id',
+      updatedAt: '2026-01-01T10:00:00.000Z',
+    }
+    const newer = {
+      ...createDefaultProject('Proyecto Reciente', 'B'),
+      id: 'z-newest-id',
+      updatedAt: '2026-12-16T10:00:00.000Z',
+    }
+
+    await repository.save(older)
+    await repository.save(newer)
+
+    const list = await repository.getAll()
+    expect(list[0].id).toBe('z-newest-id')
+    expect(list[0].title).toBe('Proyecto Reciente')
+  })
 })
