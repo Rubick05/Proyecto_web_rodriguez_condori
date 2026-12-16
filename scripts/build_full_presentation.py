@@ -700,7 +700,7 @@ def build_presentation():
         pd.space_before = Pt(4)
 
     # Guardar presentación maestra
-    output_path = "Presentacion_Proyecto_Fases_Web.pptx"
+    output_path = "docs/presentacion/Presentacion_Proyecto_Fases_Web.pptx"
     prs.save(output_path)
     print(f"[OK] Presentacion maestra generada exitosamente: {output_path} (15 diapositivas)")
 

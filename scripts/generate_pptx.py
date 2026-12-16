@@ -439,7 +439,7 @@ def create_deck():
         p_d.space_before = Pt(3)
 
     # Guardar archivo
-    output_filename = "Presentacion_Proyecto_Fases_Web.pptx"
+    output_filename = "docs/presentacion/Presentacion_Proyecto_Fases_Web.pptx"
     prs.save(output_filename)
     print(f"Presentacion generada exitosamente: {output_filename}")
 

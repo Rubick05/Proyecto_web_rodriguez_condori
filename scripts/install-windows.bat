@@ -2,8 +2,8 @@
 title Instalador Directo - SlidesApp
 setlocal
 
-if exist "%~dp0package.json" if exist "%~dp0scripts\install-windows.ps1" (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\install-windows.ps1"
+if exist "%~dp0..\package.json" if exist "%~dp0install-windows.ps1" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install-windows.ps1"
   goto :check_error
 )
 

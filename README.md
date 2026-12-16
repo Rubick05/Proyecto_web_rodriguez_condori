@@ -22,9 +22,10 @@ Editor y proyector web de presentaciones 16:9 con funcionamiento offline (Indexe
 proyecto_web_tsx/
 ├── api/                     # Entrypoint serverless para Vercel (reexporta server/index.ts)
 ├── db/                      # Esquema SQL para Neon PostgreSQL (schema.sql)
-├── docs/                    # Documentacion del API REST y guia de Postman
+├── docs/                    # Documentacion del API REST, guia de Postman y material demo
+│   └── presentacion/        # Presentacion PPTX y respaldo JSON de ejemplo
 ├── public/                  # Iconos PWA y favicon
-├── scripts/                 # Scripts auxiliares (instalador Windows, push-schema, e2e, pptx)
+├── scripts/                 # Instalador Windows y scripts auxiliares (push-schema, e2e, pptx)
 ├── server/                  # Backend Express 5 (auth, proyectos, multimedia, correos Resend)
 ├── src/
 │   ├── models/              # Entidades de dominio (Slide, Project, User, MediaAsset) y puertos
@@ -35,7 +36,6 @@ proyecto_web_tsx/
 │   └── tests/               # Pruebas unitarias en Vitest
 ├── Dockerfile               # Imagen multi-etapa para deploy local en Linux
 ├── docker-compose.yml       # Orquestacion del contenedor en puerto 3001
-├── install-windows.bat      # Instalador directo para Windows
 ├── vercel.json              # Enrutamiento /api/* para Vercel
 └── vite.config.ts           # Configuracion de Vite, PWA y Vitest
 ```
@@ -62,13 +62,13 @@ Servicios externos (solo necesarios para el modo nube; sin ellos la app funciona
 
 Opcion A (descarga directa sin usar Git, recomendada para revision):
 
-1. Descarga el instalador desde el enlace permanente de `main`: [Descargar install-windows.bat](https://github.com/Rubick05/Proyecto_web_rodriguez_condori/raw/main/install-windows.bat)
+1. Descarga el instalador desde el enlace permanente de `main`: [Descargar install-windows.bat](https://github.com/Rubick05/Proyecto_web_rodriguez_condori/raw/main/scripts/install-windows.bat)
 2. Haz doble clic en `install-windows.bat`. El instalador descarga automaticamente la ultima version del repositorio en `%USERPROFILE%\SlidesApp`, verifica o instala Node.js LTS, instala dependencias, compila el proyecto y pregunta si deseas abrir la aplicacion.
 
 Opcion B (si ya clonaste el repositorio):
 
 ```bat
-install-windows.bat
+scripts\install-windows.bat
 ```
 
 ### 2. Instalacion en Linux

@@ -4,4 +4,4 @@ dist
 .env.local
 .neon
 *.log
-Presentacion_Proyecto_Fases_Web.pptx
+docs/presentacion/*.pptx
