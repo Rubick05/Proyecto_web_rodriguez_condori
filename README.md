@@ -3,6 +3,7 @@
 Editor y proyector web de presentaciones 16:9 con funcionamiento offline (IndexedDB + PWA), sincronizacion en la nube (Neon PostgreSQL), gestion multimedia (Cloudinary), autenticacion por correo y exportacion a HTML, PDF y JSON.
 
 **Aplicacion desplegada en Web:** https://proyecto-web-rodriguez-condori.vercel.app/
+  ** video explicativo de nuestro proyecto ** https://drive.google.com/file/d/1FP4Oc3bKF68kf3enG30BU77uftOLd5Po/view?usp=sharing
 
 ---
 
