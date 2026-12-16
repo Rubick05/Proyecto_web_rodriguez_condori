@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: slides-app
+    ports:
+      - "3001:3001"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      NODE_ENV: production
+      SERVE_STATIC: "true"
+      API_PORT: "3001"
+    restart: unless-stopped

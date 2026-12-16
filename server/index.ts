@@ -4,6 +4,8 @@ if (!process.env.VERCEL) {
   dotenv.config()
 }
 
+import fs from 'node:fs'
+import path from 'node:path'
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import { v2 as cloudinary } from 'cloudinary'
@@ -618,6 +620,16 @@ app.post('/api/media', requireAuth, async (req: AuthenticatedRequest, res) => {
     res.status(500).json({ error: 'Error al registrar archivo multimedia en Neon' })
   }
 })
+
+if (process.env.SERVE_STATIC === 'true') {
+  const distDir = path.resolve(process.cwd(), 'dist')
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir))
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'))
+    })
+  }
+}
 
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
