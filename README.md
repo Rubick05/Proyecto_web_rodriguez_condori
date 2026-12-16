@@ -4,6 +4,8 @@ Editor y proyector web de presentaciones 16:9 con funcionamiento offline (Indexe
 
 **Aplicacion desplegada en Web:** https://proyecto-web-rodriguez-condori.vercel.app/
 
+**Video explicando el proyecto (5 min):** [Ver en Google Drive](https://drive.google.com/file/d/1FP4Oc3bKF68kf3enG30BU77uftOLd5Po/view?usp=sharing) - comunicacion entre Frontend, Backend y Base de datos, inicio de sesion y guardado de proyectos.
+
 ---
 
 ## Caracteristicas principales
