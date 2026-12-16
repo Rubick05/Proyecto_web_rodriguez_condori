@@ -2,6 +2,8 @@
 
 Editor y proyector web de presentaciones 16:9 con funcionamiento offline (IndexedDB + PWA), sincronizacion en la nube (Neon PostgreSQL), gestion multimedia (Cloudinary), autenticacion por correo y exportacion a HTML, PDF y JSON.
 
+**Aplicacion desplegada en Web:** https://proyecto-web-rodriguez-condori.vercel.app/
+
 ---
 
 ## Caracteristicas principales
@@ -119,17 +121,13 @@ La aplicacion quedara disponible en `http://localhost:3001` y el endpoint de sal
 docker compose down
 ```
 
-### Opcion 2: Deploy en Web (Vercel + Neon)
+### Opcion 2: Deploy en Web (Vercel)
 
-1. Ejecuta el esquema de [db/schema.sql](db/schema.sql) en tu proyecto de **Neon** (`npx tsx scripts/push-schema.ts`).
-2. Importa el repositorio en **Vercel** (detecta Vite automaticamente: comando `npm run build`, salida `dist`).
-3. En **Project Settings -> Environment Variables**, agrega las variables de `.env.example`:
-   - `DATABASE_URL`
-   - `SESSION_SECRET`
-   - `CLOUDINARY_CLOUD_NAME` y `VITE_CLOUDINARY_CLOUD_NAME`
-   - `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`
-   - `RESEND_API_KEY` y `RESEND_FROM_EMAIL` (opcional)
-4. Despliega. `vercel.json` enruta `/api/*` hacia `api/index.ts`. Verifica la conexion abriendo `https://<tu-dominio>.vercel.app/api/health`.
+La aplicacion ya se encuentra desplegada y conectada a la rama `main`:
+- **URL en produccion:** https://proyecto-web-rodriguez-condori.vercel.app/
+- **Verificacion del API:** https://proyecto-web-rodriguez-condori.vercel.app/api/health
+
+`vercel.json` enruta `/api/*` hacia `api/index.ts` y aplica los encabezados de seguridad HTTP. Para replicar el despliegue en otro entorno, basta con importar el repositorio en Vercel y configurar las variables indicadas en `.env.example`.
 
 ---
 
