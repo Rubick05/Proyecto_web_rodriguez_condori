@@ -14,7 +14,8 @@ Editor y proyector web de presentaciones 16:9 con funcionamiento offline (Indexe
 - **Gestor multi-proyecto:** Galeria visual ("Mis Presentaciones") con busqueda, ordenamiento, renombrado en linea y duplicacion de proyectos.
 - **Persistencia hibrida:** Modo local offline en IndexedDB y sincronizacion automatica en Neon PostgreSQL al iniciar sesion.
 - **PWA instalable:** Soporte para instalacion en escritorio/movil y navegacion tactil.
-- **Exportacion e importacion:** Descarga en HTML offline autonomo, PDF apaisado 16:9, respaldo JSON e impresion completa.
+- **Seguridad HTTP:** Encabezados CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy y COOP configurados en `vercel.json` y `server/index.ts`.
+- **Exportacion e importacion:** Descarga en HTML offline autonomo (con capas e iconos SVG), PDF apaisado 16:9, respaldo JSON e impresion completa.
 
 ---
 
@@ -38,7 +39,7 @@ proyecto_web_tsx/
 │   └── tests/               # Pruebas unitarias en Vitest
 ├── Dockerfile               # Imagen multi-etapa para deploy local en Linux
 ├── docker-compose.yml       # Orquestacion del contenedor en puerto 3001
-├── vercel.json              # Enrutamiento /api/* para Vercel
+├── vercel.json              # Enrutamiento /api/* y cabeceras de seguridad para Vercel
 └── vite.config.ts           # Configuracion de Vite, PWA y Vitest
 ```
 

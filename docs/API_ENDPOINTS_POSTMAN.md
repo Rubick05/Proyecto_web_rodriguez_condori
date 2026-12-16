@@ -3,7 +3,7 @@
 Todos los endpoints del backend están definidos en [`server/index.ts`](../server/index.ts) y expuestos en Vercel mediante [`api/index.ts`](../api/index.ts) y [`vercel.json`](../vercel.json).
 
 - **URL Base Local:** `http://localhost:3001` (o `http://localhost:5173` vía proxy de Vite, ejecutando `npm run dev:full`).
-- **URL Base Producción (Vercel):** `https://<tu-proyecto>.vercel.app`
+- **URL Base Producción (Vercel):** `https://proyecto-web-rodriguez-condori.vercel.app`
 - **Autenticación:** Basada en cookie `HttpOnly` llamada `slides_session` (JWT firmado con expiración de 7 días).
 
 ---
@@ -58,7 +58,7 @@ Todos los endpoints del backend están definidos en [`server/index.ts`](../serve
 
 ### Paso 1: Configurar variable de entorno en Postman
 1. Crea un **Environment** en Postman llamado `Presentaciones` con una variable:
-   - `baseUrl` = `http://localhost:3001` *(o tu URL de Vercel `https://tu-app.vercel.app`)*.
+   - `baseUrl` = `http://localhost:3001` *(o en producción `https://proyecto-web-rodriguez-condori.vercel.app`)*.
 2. **Importante sobre cookies:** Postman guarda automáticamente las cookies `HttpOnly` que devuelve `/api/auth/login` o `/api/auth/register` en su **Cookie Jar** para el mismo dominio. No necesitas copiar el token manualmente.
 
 ### Paso 2: Orden recomendado de pruebas

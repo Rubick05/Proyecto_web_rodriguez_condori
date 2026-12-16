@@ -11,7 +11,7 @@ npm ci
 cp .env.example .env.local   # solo si vas a usar el modo nube
 ```
 
-Requisitos: Node.js 20.19 o superior (recomendado 22 LTS). Más detalles en la sección "Ejecución Local y Compilación" del [README](README.md).
+Requisitos: Node.js 20.19 o superior (recomendado 22 LTS). Más detalles en las secciones "Instalacion" y "Comandos y pruebas" del [README](README.md).
 
 ## 2. Flujo de trabajo con ramas
 
